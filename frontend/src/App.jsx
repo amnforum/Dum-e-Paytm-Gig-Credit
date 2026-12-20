@@ -57,7 +57,7 @@ export default function App() {
         <Route index element={<HomePage user={user} demo={demo} />} />
         <Route path="login" element={only(!user, <LoginPage key="login" onLogin={setSession} demo={demo} />)} />
         <Route path="signup" element={only(!user, <LoginPage key="signup" isNew onLogin={setSession} demo={demo} />)} />
-        <Route path="credit" element={only(user && !user.is_admin, <CreditPage key={user?.name} />)} />
+        <Route path="credit" element={only(user && !user.is_admin, <CreditPage key={user?.name} demoRole={user?.demo_role} />)} />
       </Route>
       <Route path="admin" element={only(user?.is_admin, <AdminLayout user={user} onLogout={logout} demo={demo} />)}>
         <Route index element={<OverviewPage />} />

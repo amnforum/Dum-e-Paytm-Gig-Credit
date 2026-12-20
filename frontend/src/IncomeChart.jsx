@@ -54,6 +54,8 @@ export default function IncomeChart({ profile, monthlyLiving }) {
         <line className="today" x1={x(today)} x2={x(today)} y1={EDGE.top - 6} y2={HEIGHT - EDGE.bottom} />
         <text x={x(today) - 6} y={12} textAnchor={past.length > 2 ? 'end' : 'start'}>{past.length > 2 && `Past ${past.length} months`}</text>
         <text x={x(today) + 6} y={12}>Next 6 months</text>
+        <text className="value" x={x(today) - 8} y={y(past[today]) - 8} textAnchor="end">{rupees(past[today])}</text>
+        <text className="value" x={WIDTH - EDGE.right} y={y(low.at(-1)) - 8} textAnchor="end">{rupees(low.at(-1))}</text>
         {month !== null && <line className="cursor" x1={x(month)} x2={x(month)} y1={EDGE.top} y2={HEIGHT - EDGE.bottom} />}
       </svg>
       <figcaption>
@@ -62,7 +64,7 @@ export default function IncomeChart({ profile, monthlyLiving }) {
             <span><i className="key past" />Earned</span>
             <span><i className="key future" />Workers with a similar past</span>
             <span><i className="key low" />Low estimate, 9 in 10 beat it</span>
-            <span><i className="key living" />Essential expenses</span>
+            <span><i className="key living" />Essential expenses, {rupees(monthlyLiving)}</span>
           </>
         ) : month <= today ? (
           <span>{today - month === 0 ? 'Latest month' : `${today - month} months ago`}: earned {rupees(past[month])}</span>

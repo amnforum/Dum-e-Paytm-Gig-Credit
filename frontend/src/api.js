@@ -41,6 +41,8 @@ export const api = {
   setAutoPay: (on) => call('worker/autopay', 'POST', { on }),
   skipWeek: () => call('worker/skip', 'POST'),
   payNow: (amount) => call('worker/payments', 'POST', { amount }),
+  showDemoStage: (stage) => call('worker/demo-stage', 'POST', { stage }),
+  nextDemoWeek: (scenario) => call('worker/demo-week', 'POST', { scenario }),
   ask: (text) => call('worker/questions', 'POST', { text }),
 
   overview: () => call('admin/overview'),

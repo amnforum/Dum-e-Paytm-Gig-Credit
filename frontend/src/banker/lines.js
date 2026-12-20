@@ -49,12 +49,19 @@ export const offerOf = (limit) => ({
 })
 
 // Each stop of a walkthrough names the card to light up.
-export const CONNECT_TOUR = [
+export const connectTour = ({ history, received }) => [
+  ...(history ? [{
+    target: 'money-in',
+    message: {
+      en: `In the last 6 months you received ${rupees(received.total)} in ${received.count} payments. This is your proof of work.`,
+      hi: `पिछले 6 महीने में आपको ${received.count} पेमेंट में ${rupees(received.total)} मिले। यही आपके काम का सबूत है।`,
+    },
+  }] : []),
   {
     target: 'your-history',
     message: {
-      en: 'Start here. Your Paytm payments are read for you. You can also add a statement from any other bank or UPI app.',
-      hi: 'यहाँ से शुरू कीजिए। आपके Paytm पेमेंट अपने आप पढ़े जाते हैं। किसी दूसरे बैंक या UPI ऐप का स्टेटमेंट भी जोड़ सकते हैं।',
+      en: 'Your Paytm payments are read for you. You can also add a statement from any other bank or UPI app.',
+      hi: 'आपके Paytm पेमेंट अपने आप पढ़े जाते हैं। किसी दूसरे बैंक या UPI ऐप का स्टेटमेंट भी जोड़ सकते हैं।',
     },
   },
   {
@@ -71,50 +78,57 @@ export const CONNECT_TOUR = [
       hi: 'फिर आपको वर्क पोर्टफ़ोलियो मिलता है, और आपके लिए सही लोन की रकम। सैलरी स्लिप की ज़रूरत नहीं है।',
     },
   },
+  ...(history ? [{
+    target: 'consent',
+    message: {
+      en: 'Nothing is checked without your permission. Press this button when you are ready.',
+      hi: 'आपकी अनुमति के बिना कुछ नहीं देखा जाता। तैयार हों तो यह बटन दबाइए।',
+    },
+  }] : []),
 ]
-export const LIMIT_TOUR = [
+export const limitTour = ({ profile }, plan) => [
   {
     target: 'work-score',
     message: {
-      en: 'This is your work score. It shows what is strong in your income and what can get better.',
-      hi: 'यह आपका वर्क स्कोर है। इसमें दिखता है कि आपकी कमाई में क्या मज़बूत है और क्या बेहतर हो सकता है।',
+      en: `Your work score is ${profile.score.total} out of 100. It shows what is strong in your income and what can get better.`,
+      hi: `आपका वर्क स्कोर 100 में से ${profile.score.total} है। इसमें दिखता है कि आपकी कमाई में क्या मज़बूत है और क्या बेहतर हो सकता है।`,
     },
   },
   {
     target: 'your-plan',
     message: {
-      en: 'Move the amount. You see how each loan fits you before you apply.',
-      hi: 'रकम बदलिए। अप्लाई करने से पहले दिखता है कि हर लोन आपके लिए कैसा रहेगा।',
+      en: `You can borrow up to ${rupees(profile.safe_limit)}. ${plan ? `In a usual week you earn ${rupees(plan.examples[1].income)}, and ${rupees(plan.examples[1].to_loan)} goes to the loan. ` : ''}Move the amount to compare.`,
+      hi: `आप ${rupees(profile.safe_limit)} तक का लोन ले सकते हैं। ${plan ? `आम हफ़्ते में आप ${rupees(plan.examples[1].income)} कमाते हैं, और ${rupees(plan.examples[1].to_loan)} लोन में जाते हैं। ` : ''}रकम बदलकर देखिए।`,
     },
   },
   {
     target: 'work-profile',
     message: {
-      en: 'This is your work portfolio. It shows what you earn, from whom, and how the next months may look.',
-      hi: 'यह आपका वर्क पोर्टफ़ोलियो है। इसमें आपकी कमाई, वह कहाँ से आती है, और अगले महीनों का अनुमान दिखता है।',
+      en: `You earn about ${rupees(profile.monthly_income)} a month. This portfolio shows from whom, and how the next months may look.`,
+      hi: `आप महीने में लगभग ${rupees(profile.monthly_income)} कमाते हैं। इस पोर्टफ़ोलियो में दिखता है कि कमाई कहाँ से आती है, और अगले महीनों का अनुमान।`,
     },
   },
 ]
-export const LOAN_TOUR = [
+export const loanTour = ({ loan, debits, guide }) => [
   {
     target: 'monthly-guide',
     message: {
-      en: 'This shows how your next 30 days may look after the loan and your essential expenses.',
-      hi: 'यह दिखाता है कि लोन और आपके खर्च के बाद अगले 30 दिन कैसे रह सकते हैं।',
+      en: `In the next 30 days you may earn about ${rupees(guide.expected)}. About ${rupees(guide.to_loan)} of it goes to the loan.`,
+      hi: `अगले 30 दिन में आप लगभग ${rupees(guide.expected)} कमा सकते हैं। उसमें से लगभग ${rupees(guide.to_loan)} लोन में जाएँगे।`,
     },
   },
   {
     target: 'this-week',
     message: {
-      en: 'This is the weekly payment. I tell you the amount a day before. It is never more than 30 percent of what you earned.',
-      hi: 'यह हफ़्ते का पेमेंट है। रकम मैं एक दिन पहले बता देती हूँ। यह आपकी कमाई के 30 प्रतिशत से ज़्यादा कभी नहीं होती।',
+      en: `You earned ${rupees(debits.at(-1).income)}, so this week's payment is ${rupees(debits.at(-1).amount)}. I tell you a day before. It is never more than 30 percent of what you earned.`,
+      hi: `आपने ${rupees(debits.at(-1).income)} कमाए, इसलिए इस हफ़्ते का पेमेंट ${rupees(debits.at(-1).amount)} है। रकम मैं एक दिन पहले बता देती हूँ। यह कमाई के 30 प्रतिशत से ज़्यादा कभी नहीं होती।`,
     },
   },
   {
     target: 'progress',
     message: {
-      en: 'And here is your progress. The blue line is what is left to repay.',
-      hi: 'और यहाँ आपकी प्रगति है। नीली लाइन बताती है कि कितना लोन बाकी है।',
+      en: `You have repaid ${rupees(loan.due - loan.remaining)} of ${rupees(loan.due)}. The blue line shows what is left.`,
+      hi: `आप ${rupees(loan.due)} में से ${rupees(loan.due - loan.remaining)} चुका चुके हैं। नीली लाइन बताती है कि कितना बाकी है।`,
     },
   },
 ]

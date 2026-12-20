@@ -2,7 +2,7 @@ import { CalendarClock, MessageCircleQuestion, Mic } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, rupees, showDate } from '../api'
 import Banker from '../banker/Banker'
-import { APPROVED, careLine, debitMood, LOAN_TOUR } from '../banker/lines'
+import { APPROVED, careLine, debitMood, loanTour } from '../banker/lines'
 import { canListen, listen } from '../banker/speech'
 import { Card, Row, Table } from '../shared'
 import MonthlyGuide from './MonthlyGuide'
@@ -15,7 +15,7 @@ const STATUS = {
   missed: ['Not received', 'bad'], failed: ['Not completed', 'bad'],
 }
 
-export default function LoanView({ credit, setCredit, run, busy, banker, onNewLoan }) {
+export default function LoanView({ credit, setCredit, run, busy, banker, onNewLoan, isDemo }) {
   const { loan, debits, terms, guide } = credit
   const latest = debits.at(-1)
   const [answer, setAnswer] = useState(null)
@@ -30,9 +30,10 @@ export default function LoanView({ credit, setCredit, run, busy, banker, onNewLo
 
   return (
     <>
-      <Banker {...banker(line)} tour={latest && isOpen ? LOAN_TOUR : undefined} />
+      <Banker {...banker(line)} tour={latest && isOpen && guide ? loanTour(credit) : undefined} />
       <div className="two-columns">
         <div className="stack">
+          {isOpen && isDemo && <NextWeek {...{ busy, change }} />}
           {isOpen && <ThisWeek {...{ latest, loan, busy, change }} />}
           {latest && <Question {...{ run, busy, setAnswer }} />}
           {latest && (
@@ -96,6 +97,22 @@ export default function LoanView({ credit, setCredit, run, busy, banker, onNewLo
   )
 }
 
+const WEEKS = [['normal', 'Usual week'], ['good_week', 'Good week'], ['bad_week', 'Slow week'], ['income_stops', 'No work']]
+
+/** Only in the demo, where nobody can wait a real week. */
+function NextWeek({ busy, change }) {
+  return (
+    <Card id="next-week" title="Let a week pass" action={<span className="tag">Demo</span>}>
+      <p>What kind of week comes next? The payment below changes with it.</p>
+      <div className="buttons">
+        {WEEKS.map(([scenario, label]) => (
+          <button key={scenario} className="secondary small" disabled={busy} onClick={() => change(() => api.nextDemoWeek(scenario))}>{label}</button>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
 /** The coming payment, and what the worker can do about it. */
 function ThisWeek({ latest, loan, busy, change }) {
   if (!latest) {
@@ -114,7 +131,11 @@ function ThisWeek({ latest, loan, busy, change }) {
     <Card id="this-week" title={latest.status === 'announced' ? `Tomorrow, ${showDate(latest.date)}` : `Week ${latest.week}, ${showDate(latest.date)}`}
       action={<span className={`tag ${STATUS[latest.status][1]}`}>{STATUS[latest.status][0]}</span>}>
       <output className="big-amount">{rupees(latest.amount)} to your loan</output>
-      <p className="hint">You earned {rupees(latest.income)} since the last payment.</p>
+      <div className="week-split">
+        <div><span>You earned</span><strong>{rupees(latest.income)}</strong></div>
+        <div><span>To your loan</span><strong>{rupees(latest.amount)}</strong></div>
+        <div><span>You keep</span><strong className="good">{rupees(Math.max(latest.income - latest.amount, 0))}</strong></div>
+      </div>
       <div className="buttons">
         {['waiting', 'missed', 'failed'].includes(latest.status) && latest.amount > 0 && (
           <button className="primary small" disabled={busy} onClick={() => change(() => api.payNow(latest.amount))}>

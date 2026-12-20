@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, percent, rupees } from '../api'
 import Banker from '../banker/Banker'
-import { KEEP_BUILDING, LIMIT_TOUR, NO_SAFE_LOAN, offerOf, refusalOf } from '../banker/lines'
-import { Card, ErrorMessage, Row } from '../shared'
+import { KEEP_BUILDING, limitTour, NO_SAFE_LOAN, offerOf, refusalOf } from '../banker/lines'
+import { Card, ErrorMessage, Row, Table } from '../shared'
 import HistoryCard from './HistoryCard'
 import MonthlyGuide from './MonthlyGuide'
 import WorkProfile from './WorkProfile'
@@ -55,8 +55,14 @@ export default function LimitStep({ credit, setCredit, run, busy, banker }) {
 
   return (
     <>
-      <Banker {...banker(refusal ? refusalOf(refusal.decision) : offerOf(profile.safe_limit))} tour={LIMIT_TOUR} />
+      <Banker {...banker(refusal ? refusalOf(refusal.decision) : offerOf(profile.safe_limit))} tour={limitTour(credit, plan)} />
       <ErrorMessage>{error}</ErrorMessage>
+      <Card className="scores key-numbers">
+        {[['You earn a month, about', rupees(profile.monthly_income)], ['Essential expenses a month', rupees(profile.monthly_living_cost)],
+          ['Work score, out of 100', profile.score.total], ['Your limit', rupees(profile.safe_limit)]].map(([label, value]) => (
+          <div key={label}><span>{label}</span><strong>{value}</strong></div>
+        ))}
+      </Card>
       <div className="two-columns">
         <div className="stack">
           <WorkProfile profile={profile} />
@@ -80,9 +86,16 @@ export default function LimitStep({ credit, setCredit, run, busy, banker }) {
               <Row label="Repayment confidence" value={percent(plan.repay_chance)} />
               <Row label="Low-balance days added a month" value={plan.tight_days.toFixed(1)} />
               <Row label="Usually repaid in" value={plan.weeks ? `${plan.weeks} weeks` : 'More than 32 weeks'} />
-              {plan.examples.map(({ name, income, to_loan: taken }) => (
-                <Row key={name} label={`${name}, earning ${rupees(income)}`} value={`${rupees(taken)} to loan`} />
-              ))}
+              <Table head={['Kind of week', 'You earn', 'To loan', 'You keep']}>
+                {plan.examples.map(({ name, income, to_loan: taken }) => (
+                  <tr key={name}>
+                    <th scope="row">{name.replace(' week', '')}</th>
+                    <td>{rupees(income)}</td>
+                    <td>{rupees(taken)}</td>
+                    <td className="good">{rupees(income - taken)}</td>
+                  </tr>
+                ))}
+              </Table>
               <Row label="AutoPay never takes more than" value={`${rupees(plan.most_per_debit)} at a time`} />
             </>
           )}

@@ -5,12 +5,13 @@ import { useAction, useServerData } from '../hooks'
 import { ErrorMessage } from '../shared'
 import LimitStep from './LimitStep'
 import ConnectStep from './ConnectStep'
+import DemoStory from './DemoStory'
 import LoanView from './LoanView'
 
 const STEPS = [['connect', 'Your work'], ['limit', 'Your limit'], ['loan', 'Weekly AutoPay']]
 const REFRESH = 3000
 
-export default function CreditPage() {
+export default function CreditPage({ demoRole }) {
   const { data: credit, setData: setCredit, error: loadError } = useServerData(api.myCredit, REFRESH)
   const { run, busy, error } = useAction()
   const [language, setLanguage] = useState('hi')
@@ -36,10 +37,11 @@ export default function CreditPage() {
           ))}
         </ol>
       </div>
+      {demoRole && <DemoStory {...{ stage, credit, busy }} role={demoRole} onJump={(to) => run(async () => setCredit(await api.showDemoStage(to)))} />}
       <ErrorMessage>{error}</ErrorMessage>
       {stage === 'connect' && <ConnectStep {...shared} />}
-      {stage === 'limit' && <LimitStep {...shared} />}
-      {stage === 'loan' && <LoanView {...shared} onNewLoan={() => setWantsNewLoan(true)} />}
+      {stage === 'limit' && <LimitStep key={credit.profile.safe_limit} {...shared} />}
+      {stage === 'loan' && <LoanView {...shared} isDemo={Boolean(demoRole)} onNewLoan={() => setWantsNewLoan(true)} />}
     </>
   )
 }
