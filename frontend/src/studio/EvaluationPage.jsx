@@ -3,7 +3,7 @@ import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { api, percent, rupees } from '../api'
 import { useAction, useServerData } from '../hooks'
 import { Card, Choices, ErrorMessage, Table } from '../shared'
-import { canTrain, showStart } from './api'
+import { isOwnComputer, showStart } from './api'
 
 const VERDICTS = [
   { value: 'too_low', label: 'Too low' }, { value: 'right', label: 'Right' }, { value: 'too_high', label: 'Too high' },
@@ -128,7 +128,7 @@ function NextRun({ plan, live }) {
             : next > now ? 'Reviewers said the AI takes too much, so the next version will learn to leave more with the borrower.'
               : 'Reviewers said the AI takes too little, so the next version will learn to collect a little more.'}
       </p>
-      {canTrain && <button className="primary small" disabled={!isReady} onClick={() => navigate('../pipeline', { state: {
+      {isOwnComputer && <button className="primary small" disabled={!isReady} onClick={() => navigate('../pipeline', { state: {
         settings: plan.settings, note: `Feedback on ${live}: ${counts.too_high} too high, ${counts.too_low} too low, ${counts.right} right` } })}>
         Use this feedback in a new run <ArrowRight size={16} />
       </button>}

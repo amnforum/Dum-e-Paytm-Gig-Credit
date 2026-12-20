@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useOutletContext } from 'react-router-dom'
 import { useAction } from '../hooks'
 import { Card, ErrorMessage, Field, ReadGraph } from '../shared'
-import { canTrain, showStart, showTime, studio } from './api'
+import { isOwnComputer, showStart, showTime, studio } from './api'
 import { LineChart } from './charts'
 import { VersionPicker } from './StudioPage'
 
@@ -17,7 +17,7 @@ const LEARNING_PARTS = [
 const ICONS = { done: Check, running: LoaderCircle, waiting: Circle, failed: X, stopped: Square }
 
 export default function PipelinePage() {
-  const { versions, current, live, pick, reload } = useOutletContext()
+  const { versions, current, live, pick, reload, wait, timeLimit } = useOutletContext()
   const { run, busy, error } = useAction()
   const isRunning = versions.some(({ status }) => status === 'running')
 
@@ -68,7 +68,7 @@ export default function PipelinePage() {
         </Card>
       )}
       <ErrorMessage>{error}</ErrorMessage>
-      {canTrain && <NewRun start={start} disabled={busy || isRunning} isRunning={isRunning} />}
+      <NewRun start={start} disabled={busy || isRunning || wait > 0} {...{ isRunning, wait, timeLimit }} />
     </>
   )
 }
@@ -89,7 +89,7 @@ function Step({ step }) {
 }
 
 /** The form is made from the settings file of the engine, so a new setting there shows up here. */
-function NewRun({ start, disabled, isRunning }) {
+function NewRun({ start, disabled, isRunning, wait, timeLimit }) {
   const { run, error } = useAction()
   const [options, setOptions] = useState(null)
   const [values, setValues] = useState(null)
@@ -127,11 +127,11 @@ function NewRun({ start, disabled, isRunning }) {
     <Card title="Start a new run" action={(
       <div className="title-actions">
         <button className="secondary small" onClick={() => fill(quick)}>Fill in a quick try</button>
-        <button className="secondary small" onClick={() => fill(full)}><RotateCcw size={14} /> Fill in a full run</button>
+        {isOwnComputer && <button className="secondary small" onClick={() => fill(full)}><RotateCcw size={14} /> Fill in a full run</button>}
       </div>
     )}>
       {feedback && note === feedback.note && <p className="notice">The form is filled in with the feedback from the reviews. Check it, then run.</p>}
-      <p>Change anything below, then run. A run never touches the live model. You decide that later, on the Versions page.</p>
+      <p>Change anything below, then run. A run never touches the live model. {isOwnComputer ? 'You decide that later, on the Versions page.' : `Runs here use small datasets and stop after ${timeLimit ?? 30} minutes.`}</p>
       <form onSubmit={send}>
         {groups.map(({ id, title, fields }) => (
           <details key={id}>
@@ -147,10 +147,11 @@ function NewRun({ start, disabled, isRunning }) {
             </div>
           </details>
         ))}
-        <Field label="Note, to remember what you tried" maxLength={120} value={note} onChange={(event) => setNote(event.target.value)} />
+        {isOwnComputer && <Field label="Note, to remember what you tried" maxLength={120} value={note} onChange={(event) => setNote(event.target.value)} />}
         <div className="buttons">
           <button className="primary" disabled={disabled}><Play size={16} /> Run the pipeline</button>
           {isRunning && <span className="hint">One run at a time. Please wait, or stop the current one.</span>}
+          {wait > 0 && <span className="hint">You can start the next run in {wait} minute{wait > 1 && 's'}.</span>}
         </div>
       </form>
     </Card>

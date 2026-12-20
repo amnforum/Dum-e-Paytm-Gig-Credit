@@ -1,6 +1,7 @@
 [Unit]
 Description=Paytm Gig Credit portal
 After=network.target
+Wants=gig-credit-studio.service
 
 [Service]
 User=gigcredit

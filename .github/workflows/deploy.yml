@@ -70,7 +70,6 @@ jobs:
           fi
           rm -rf ../live/backend ../live/deploy
           git archive HEAD backend deploy | tar -x -C ../live
-          rm -rf ../live/backend/studio
           if [ "${{ steps.changed.outputs.frontend }}" = true ]; then
             rm -rf ../live/frontend && mkdir -p ../live/frontend && cp -r frontend/dist ../live/frontend/
           fi

@@ -10,7 +10,7 @@ import { api } from './api'
 import { useAction } from './hooks'
 import DatasetsPage from './studio/DatasetsPage'
 import EvaluationPage from './studio/EvaluationPage'
-import { canTrain } from './studio/api'
+import { isOwnComputer } from './studio/api'
 import PipelinePage from './studio/PipelinePage'
 import StudioPage from './studio/StudioPage'
 import TryPage from './studio/TryPage'
@@ -71,7 +71,7 @@ export default function App() {
           <Route path="datasets" element={<DatasetsPage />} />
           <Route path="evaluation" element={<EvaluationPage />} />
           <Route path="versions" element={<VersionsPage />} />
-          {canTrain && <Route path="try" element={<TryPage />} />}
+          {isOwnComputer && <Route path="try" element={<TryPage />} />}
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

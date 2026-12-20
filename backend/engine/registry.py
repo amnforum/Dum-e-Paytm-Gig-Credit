@@ -74,6 +74,11 @@ def read(version: str, name: str = "run") -> dict:
     return json.loads(_retry(lambda: (VERSIONS / version / f"{name}.json").read_text(encoding="utf8")))
 
 
+def changed_at(version: str) -> float:
+    """When its run last reported something. After a run, this is when it ended."""
+    return (VERSIONS / version / "run.json").stat().st_mtime
+
+
 def write(version: str, content: dict, name: str = "run") -> None:
     _write(VERSIONS / version / f"{name}.json", json.dumps(content, ensure_ascii=False))
 

@@ -4,7 +4,7 @@ import { useOutletContext } from 'react-router-dom'
 import { percent, rupees } from '../api'
 import { useAction } from '../hooks'
 import { Card, ErrorMessage, Field, Table } from '../shared'
-import { canTrain, showStart, showTime, studio } from './api'
+import { isOwnComputer, showStart, showTime, studio } from './api'
 import { Judged } from './DatasetsPage'
 
 const STATUS = { running: ['Running', ''], failed: ['Failed', 'bad'], stopped: ['Stopped', ''] }
@@ -79,7 +79,7 @@ export default function VersionsPage() {
           </details>
         )}
         <ErrorMessage>{error}</ErrorMessage>
-        {canTrain && !isLive && current.status !== 'running' && (asking ? (
+        {isOwnComputer && !isLive && current.status !== 'running' && (asking ? (
           <div className="refusal">
             <strong>{asking === 'live' ? `Put ${current.version} live?` : `Delete ${current.version}?`}</strong>
             <p>{asking === 'live'

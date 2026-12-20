@@ -4,7 +4,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Timer
 
 from engine import registry
 from engine.pipeline import Run
@@ -23,7 +23,8 @@ class Runner:
     def is_busy(self) -> bool:
         return self._program is not None and self._program.poll() is None
 
-    def start(self, settings: Settings, note: str) -> str:
+    def start(self, settings: Settings, note: str, minutes: int | None = None) -> str:
+        """With `minutes`, a run that takes longer is stopped."""
         with self._lock:
             if self.is_busy:
                 raise ValueError(f"{self.version} is still running. Stop it or wait")
@@ -38,9 +39,17 @@ class Runner:
             self._program.stdin.write(json.dumps({"version": version, "note": note, "settings": settings.model_dump()}) + "\n")
             self._program.stdin.flush()
             self.version = version
+            if minutes:
+                timer = Timer(minutes * 60, self._stop_late, (self._program, minutes))
+                timer.daemon = True
+                timer.start()
             return version
 
-    def stop(self) -> None:
+    def _stop_late(self, program, minutes) -> None:
+        if program is self._program:
+            self.stop(f"Stopped after {minutes} minutes, the time limit")
+
+    def stop(self, problem: str = "") -> None:
         with self._lock:
             if not self.is_busy:
                 return
@@ -50,7 +59,7 @@ class Runner:
             except subprocess.TimeoutExpired:
                 self._program.kill()
                 self._program.wait()
-            self._mark(self.version, "stopped")
+            self._mark(self.version, "stopped", problem)
 
     def read(self, version: str) -> dict:
         """A run that crashed could not say so itself."""

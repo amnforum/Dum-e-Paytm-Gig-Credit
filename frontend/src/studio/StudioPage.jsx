@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useServerData } from '../hooks'
 import { ErrorMessage } from '../shared'
-import { canTrain, studio } from './api'
+import { isOwnComputer, studio } from './api'
 
 const PAGES = [['pipeline', 'Pipeline'], ['datasets', 'Datasets'], ['versions', 'Versions'], ['evaluation', 'Evaluation']]
-if (canTrain) PAGES.push(['try', 'Try a model'])
-const REFRESH = canTrain ? 2000 : undefined
+if (isOwnComputer) PAGES.push(['try', 'Try a model'])
+const REFRESH = isOwnComputer ? 2000 : 4000
 
 /** Frame of the Model Studio. Its pages share the list of versions and the one that is picked. */
 export default function StudioPage() {
@@ -24,9 +24,9 @@ export default function StudioPage() {
           {PAGES.map(([path, name]) => <NavLink key={path} to={path}>{name}</NavLink>)}
         </nav>
       </div>
-      {!canTrain && <p className="notice">View only. These are the saved results of our real training runs. Training runs on our own computer.</p>}
+      {!isOwnComputer && <p className="notice">You can start a small run here. Full runs and the sign-off happen on our own computer.</p>}
       {!data && <ErrorMessage>{error}</ErrorMessage>}
-      {data && <Outlet context={{ live: data.live, versions, current, pick: setPicked, reload }} />}
+      {data && <Outlet context={{ live: data.live, versions, current, pick: setPicked, reload, wait: data.wait, timeLimit: data.time_limit }} />}
     </>
   )
 }
