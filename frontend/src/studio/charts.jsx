@@ -4,7 +4,7 @@ const HEIGHT = 200
 const EDGE = { top: 12, right: 12, bottom: 24, left: 60 }
 
 /** One line. `points` are {x, y}. */
-export function LineChart({ points, showX, showY, label, fromZero = true, width = 620 }) {
+export function LineChart({ points, showX, showY, label, fromZero = true, width = 620, children }) {
   const [picked, setPicked] = useState(null)
   if (points.length < 2) return <p className="hint">The line appears after the first results.</p>
   const highest = Math.max(...points.map((point) => point.y)) || 1
@@ -33,6 +33,7 @@ export function LineChart({ points, showX, showY, label, fromZero = true, width 
         {picked && <circle className="dot" cx={x(picked.x)} cy={y(picked.y)} r="5" />}
       </svg>
       <figcaption>{picked ? `${showX(picked.x)}: ${showY(picked.y)}` : label}</figcaption>
+      {children}
     </figure>
   )
 }

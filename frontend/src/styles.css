@@ -191,12 +191,12 @@ h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
 .scores strong { font-size: 24px; font-variant-numeric: tabular-nums; }
 .parameters { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .chart .future.unpaid { stroke: var(--bad); opacity: 0.6; }
-.network svg { display: block; width: 100%; }
+.network > svg { display: block; width: 100%; }
 .network text { fill: var(--ink); font-size: 12px; }
-.network line { stroke-linecap: round; transition: stroke-width 0.3s, opacity 0.3s; }
+.network > svg line { stroke-linecap: round; transition: stroke-width 0.3s, opacity 0.3s; }
 .network .more { stroke: var(--cyan-chart); }
 .network .less { stroke: var(--bad); }
-.network circle { fill: var(--blue); }
+.network > svg circle { fill: var(--blue); }
 .network .ring { fill: var(--white); stroke: var(--blue); stroke-width: 1.5; }
 .network .output { fill: var(--navy); }
 .network .answer { fill: var(--white); font-weight: 600; }
@@ -237,6 +237,14 @@ td.text { min-width: 260px; white-space: normal; }
 .proof th:last-child, .proof td:last-child { background: var(--pale-blue); font-weight: 600; }
 .findings { display: grid; gap: 10px; margin-top: 24px; padding-left: 18px; list-style: disc; }
 
+.read-graph { margin: 4px 0 16px; padding: 0; background: none; font-size: 14px; }
+.read-graph summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; list-style: none; }
+.read-graph summary::-webkit-details-marker { display: none; }
+.read-graph[open] { padding: 4px 14px 14px; background: var(--page); }
+.read-graph ul { display: grid; gap: 6px; margin: 4px 0 10px; }
+.read-graph svg { flex-shrink: 0; }
+.read-graph .key { margin-right: 8px; }
+
 /* Model Studio */
 .choices a { display: grid; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 6px; color: var(--ink); font-size: 14px; }
 .choices a.active { background: var(--white); color: var(--navy); font-weight: 600; }
@@ -274,7 +282,7 @@ code { font-size: 13px; }
 .bars strong { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Forecast chart */
-.chart svg { display: block; width: 100%; touch-action: pan-y; }
+.chart > svg { display: block; width: 100%; touch-action: pan-y; }
 .chart text { fill: var(--muted); font-size: 11px; }
 .chart path, .chart line { fill: none; }
 .chart .grid { stroke: var(--line); }

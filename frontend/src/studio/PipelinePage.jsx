@@ -2,11 +2,18 @@ import { Check, Circle, LoaderCircle, Play, RotateCcw, Square, X } from 'lucide-
 import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useAction } from '../hooks'
-import { Card, ErrorMessage, Field } from '../shared'
+import { Card, ErrorMessage, Field, ReadGraph } from '../shared'
 import { showStart, showTime, studio } from './api'
 import { LineChart } from './charts'
 import { VersionPicker } from './StudioPage'
 
+const LEARNING_PARTS = [
+  ['Left to right', 'training steps. In each step the model practises on different people'],
+  ['Up and down', 'the cost of its mistakes. Lower is better'],
+  ['First drop', 'it learned the main idea quickly'],
+  ['Small ups and downs', 'normal, because some groups of people are harder than others'],
+  ['Never reaches 0', 'some incomes fall too much for any plan to work'],
+]
 const ICONS = { done: Check, running: LoaderCircle, waiting: Circle, failed: X, stopped: Square }
 
 export default function PipelinePage() {
@@ -51,7 +58,11 @@ export default function PipelinePage() {
                 points={current.learning.map(({ step, cost }) => ({ x: step, y: cost }))} fromZero={false}
                 showX={(value) => `Step ${Math.round(value).toLocaleString('en-IN')}`} showY={(value) => value.toFixed(2)}
                 label="Training cost. Lower means fewer late loans and fewer days short of money."
-              />
+              >
+                <ReadGraph parts={LEARNING_PARTS}>
+                  Do not judge the model by this graph. The final test on new people decides.
+                </ReadGraph>
+              </LineChart>
             </>
           )}
         </Card>

@@ -1,3 +1,15 @@
+import { ReadGraph } from '../shared'
+
+const PARTS = [
+  ['Left circles', 'the 7 facts that go in, such as new income and account balance'],
+  ['Middle circles', 'the 8 steps of thinking. Their single meaning is not important'],
+  ['Dark circle', 'the answer that comes out: the share of new income to take'],
+  ['Blue line', 'pushes the next circle up', 'more'],
+  ['Orange line', 'pushes the next circle down', 'less'],
+  ['Thick line', 'a strong connection. A thin line hardly matters'],
+  ['Full circle', 'it reacted strongly this week. A pale one reacted little'],
+]
+
 const WIDTH = 460
 const HEIGHT = 250
 const INPUT_X = 150
@@ -56,6 +68,12 @@ export default function NetworkDrawing({ network, thinking }) {
         <span><i className="key more" />Pushes up</span>
         <span><i className="key less" />Pushes down</span>
       </figcaption>
+      <ReadGraph parts={PARTS}>
+        {thinking
+          ? <><strong>Right now:</strong> the 7 facts went in and {Math.round(thinking.share * 100)}% of the new income came out. </>
+          : <><strong>Right now:</strong> this is the AI before any week, so no answer is shown. </>}
+        All lines work together, so no single line explains the answer.
+      </ReadGraph>
     </figure>
   )
 }

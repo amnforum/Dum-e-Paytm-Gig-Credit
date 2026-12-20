@@ -1,5 +1,12 @@
 import { useState } from 'react'
 import { rupees } from '../api'
+import { ReadGraph } from '../shared'
+
+const PARTS = [
+  ['Blue line', 'how much is left to repay. Each step down is a payment', 'past'],
+  ['Flat part', 'weeks when nothing was taken'],
+  ['Dashed line', 'an even pace that would finish on time', 'even'],
+]
 
 const WIDTH = 620
 const HEIGHT = 200
@@ -13,6 +20,9 @@ export default function ProgressChart({ loan, debits, days }) {
   const x = (day) => EDGE.left + (day / lastDay) * (WIDTH - EDGE.left - EDGE.right)
   const y = (value) => HEIGHT - EDGE.bottom - (value / loan.due) * (HEIGHT - EDGE.top - EDGE.bottom)
   const path = points.map(({ day, remaining }, i) => `${i ? 'L' : 'M'}${x(day)},${y(remaining)}`).join('')
+
+  const latest = points.at(-1)
+  const isAhead = latest.remaining <= loan.due * Math.max(1 - latest.day / days, 0)
 
   const pick = (event) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -46,6 +56,10 @@ export default function ProgressChart({ loan, debits, days }) {
           </>
         )}
       </figcaption>
+      <ReadGraph parts={PARTS}>
+        <strong>Right now:</strong> {rupees(latest.remaining)} is left. The blue line is {isAhead ? 'on or below' : 'above'} the
+        dashed line, so this loan is {isAhead ? 'on time or ahead' : 'behind the even pace'}.
+      </ReadGraph>
     </figure>
   )
 }

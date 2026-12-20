@@ -1,5 +1,13 @@
 import { useState } from 'react'
 import { rupees } from './api'
+import { ReadGraph } from './shared'
+
+const PARTS = [
+  ['Left side', 'money already earned in past months', 'past'],
+  ['Right side', 'what happened next to workers with a similar past. Each thin line is one of them', 'future'],
+  ['Black line', 'a bad month. About 9 in 10 earn more than this', 'low'],
+  ['Dashed line', 'living cost. Money above it can repay a loan', 'living'],
+]
 
 const WIDTH = 520
 const HEIGHT = 210
@@ -64,6 +72,10 @@ export default function IncomeChart({ profile, monthlyLiving }) {
           </span>
         )}
       </figcaption>
+      <ReadGraph parts={PARTS}>
+        <strong>Right now:</strong> a bad next month is about {rupees(low[0])}, and living cost is {rupees(monthlyLiving)}.{' '}
+        {low[0] < monthlyLiving ? 'A bad month would not cover it, so a loan must stay small and flexible.' : 'Even a bad month covers it.'}
+      </ReadGraph>
     </figure>
   )
 }

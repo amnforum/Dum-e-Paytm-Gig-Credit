@@ -1,5 +1,13 @@
 import { useState } from 'react'
 import { percent } from '../api'
+import { ReadGraph } from '../shared'
+
+const PARTS = [
+  ['Each thin line', 'one possible future of this loan. 100% is all still owed, 0% is fully repaid', 'future'],
+  ['Orange line', 'a future where the loan is not repaid in time', 'less'],
+  ['Black line', 'the middle future. Half do better and half do worse', 'low'],
+  ['Flat part', 'weeks when nothing is taken'],
+]
 
 const WIDTH = 520
 const HEIGHT = 250
@@ -12,6 +20,8 @@ export default function SimulationChart({ paths, middle, plannedWeeks }) {
   const x = (index) => EDGE.left + (index / weeks) * (WIDTH - EDGE.left - EDGE.right)
   const y = (owed) => HEIGHT - EDGE.bottom - owed * (HEIGHT - EDGE.top - EDGE.bottom)
   const line = (values) => [1, ...values].map((value, i) => `${i ? 'L' : 'M'}${x(i)},${y(value)}`).join('')
+
+  const unpaid = paths.filter((path) => path.at(-1) > 0.001).length
 
   const pick = (event) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -51,6 +61,10 @@ export default function SimulationChart({ paths, middle, plannedWeeks }) {
           </>
         ) : <span>Week {week}: {percent(middle[week - 1])} still owed in the middle future</span>}
       </figcaption>
+      <ReadGraph parts={PARTS}>
+        <strong>Right now:</strong> {paths.length - unpaid} of the {paths.length} lines drawn here reach 0%. The more lines
+        reach it, the safer the loan. The result above counts every tested future.
+      </ReadGraph>
     </figure>
   )
 }

@@ -3,10 +3,20 @@ import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { percent, rupees } from '../api'
 import { useAction } from '../hooks'
-import { Card, ErrorMessage, Row, Table } from '../shared'
+import { Card, ErrorMessage, ReadGraph, Row, Table } from '../shared'
 import { studio } from './api'
 import { BarChart, LineChart } from './charts'
 import { VersionPicker } from './StudioPage'
+
+const BAR_PARTS = [
+  ['Each row', 'one income group, from low to high'],
+  ['Longer bar', 'more people earn that much'],
+]
+const WEEK_PARTS = [
+  ['Each point', 'the total income of one week'],
+  ['High and low points', 'good and slow weeks. A fixed EMI does not fit them'],
+  ['On the bottom line', 'no money came in that week'],
+]
 
 const count = (value) => value.toLocaleString('en-IN')
 
@@ -125,6 +135,9 @@ function OneDataset({ dataset }) {
         <div>
           <h3>Average income a month, number of people</h3>
           <BarChart bars={bars} label="Number of people in each income group" />
+          <ReadGraph parts={BAR_PARTS}>
+            <strong>Right now:</strong> the largest group earns {bars.reduce((best, bar) => (bar.count > best.count ? bar : best)).name} a month.
+          </ReadGraph>
         </div>
         <div>
           <div className="card-title">
@@ -133,7 +146,11 @@ function OneDataset({ dataset }) {
               {dataset.samples.map((sample, i) => <option key={sample.person} value={i}>{sample.person}. {sample.work_type}</option>)}
             </select>
           </div>
-          <LineChart points={weeks} showX={(week) => `Week ${Math.round(week)}`} showY={rupees} label="Income each week" width={400} />
+          <LineChart points={weeks} showX={(week) => `Week ${Math.round(week)}`} showY={rupees} label="Income each week" width={400}>
+            <ReadGraph parts={WEEK_PARTS}>
+              <strong>Right now:</strong> this person had {weeks.filter(({ y }) => y === 0).length} of {weeks.length} weeks with no income.
+            </ReadGraph>
+          </LineChart>
           <Row label="Average month" value={rupees(person.month)} />
           <Row label="Living cost a month" value={rupees(person.living_cost)} />
         </div>

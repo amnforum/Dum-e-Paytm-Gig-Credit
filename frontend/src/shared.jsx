@@ -1,4 +1,4 @@
-import { LogOut, UserRound } from 'lucide-react'
+import { Info, LogOut, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 const LOGO = 'https://pwebassets.paytm.com/commonwebassets/paytmweb/header/images/logo_new.svg'
@@ -61,6 +61,24 @@ export function Choices({ label, options, value, onChange, disabled }) {
         </button>
       ))}
     </div>
+  )
+}
+
+/**
+ * The info icon under a graph. `parts` are [what you see, what it means, class of its line in the legend].
+ * The children say what this graph shows right now.
+ */
+export function ReadGraph({ parts, children }) {
+  return (
+    <details className="read-graph">
+      <summary><Info size={16} aria-hidden="true" /> How to read this graph</summary>
+      <ul>
+        {parts.map(([see, meaning, line]) => (
+          <li key={see}>{line && <i className={`key ${line}`} />}<strong>{see}:</strong> {meaning}</li>
+        ))}
+      </ul>
+      {children && <p>{children}</p>}
+    </details>
   )
 }
 

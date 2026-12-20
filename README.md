@@ -41,7 +41,7 @@ The two addresses are the same server. Using one for the worker and one for the 
 
 The dummy mobile numbers and their shared password are at the top of `backend/credit/management/commands/setup_demo.py`. Run `setup_demo` again to reset Rahul, Sahana and the admin. Add `--all` to also delete accounts made on the sign-up page.
 
-Restart the server after every new frontend build. Until then, it serves a blank page.
+After a new frontend build, reload the page in the browser.
 
 OpenAI is optional. To use it, copy `.env.example` to `.env` and add your key.
 
