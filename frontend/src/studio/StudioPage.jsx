@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useServerData } from '../hooks'
 import { ErrorMessage } from '../shared'
-import { studio } from './api'
+import { canTrain, studio } from './api'
 
-const PAGES = [['pipeline', 'Pipeline'], ['datasets', 'Datasets'], ['versions', 'Versions'], ['evaluation', 'Evaluation'], ['try', 'Try a model']]
-const REFRESH = 2000
+const PAGES = [['pipeline', 'Pipeline'], ['datasets', 'Datasets'], ['versions', 'Versions'], ['evaluation', 'Evaluation']]
+if (canTrain) PAGES.push(['try', 'Try a model'])
+const REFRESH = canTrain ? 2000 : undefined
 
 /** Frame of the Model Studio. Its pages share the list of versions and the one that is picked. */
 export default function StudioPage() {
@@ -23,6 +24,7 @@ export default function StudioPage() {
           {PAGES.map(([path, name]) => <NavLink key={path} to={path}>{name}</NavLink>)}
         </nav>
       </div>
+      {!canTrain && <p className="notice">View only. These are the saved results of our real training runs. Training runs on our own computer.</p>}
       {!data && <ErrorMessage>{error}</ErrorMessage>}
       {data && <Outlet context={{ live: data.live, versions, current, pick: setPicked, reload }} />}
     </>

@@ -4,7 +4,7 @@ import { useOutletContext } from 'react-router-dom'
 import { percent, rupees } from '../api'
 import { useAction } from '../hooks'
 import { Card, ErrorMessage, ReadGraph, Row, Table } from '../shared'
-import { studio } from './api'
+import { canTrain, studio } from './api'
 import { BarChart, LineChart } from './charts'
 import { VersionPicker } from './StudioPage'
 
@@ -51,7 +51,7 @@ export default function DatasetsPage() {
         <ErrorMessage>{error}</ErrorMessage>
         {!data && !error && <p className="hint">{isReady ? 'Loading…' : 'This run has no checked data yet.'}</p>}
         {data && (
-          <Table head={['Dataset', 'Used for', 'Kind', 'People', 'Daily values', 'Fingerprint', 'Download']}>
+          <Table head={['Dataset', 'Used for', 'Kind', 'People', 'Daily values', 'Fingerprint', ...(canTrain ? ['Download'] : [])]}>
             {data.datasets.map((item) => (
               <tr key={item.id} className={item.id === open.id ? 'chosen' : ''}>
                 <th scope="row"><button className="link" onClick={() => setOpenId(item.id)}>{item.name}</button></th>
@@ -60,7 +60,7 @@ export default function DatasetsPage() {
                 <td>{count(item.people)}</td>
                 <td>{count(item.rows)}</td>
                 <td><code>{item.fingerprint}</code></td>
-                <td><a className="link" href={studio.fileLink(version, item.id)} aria-label={`Download ${item.name}`}><Download size={16} /> CSV</a></td>
+                {canTrain && <td><a className="link" href={studio.fileLink(version, item.id)} aria-label={`Download ${item.name}`}><Download size={16} /> CSV</a></td>}
               </tr>
             ))}
           </Table>

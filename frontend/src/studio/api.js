@@ -1,4 +1,7 @@
-import { request } from '../api'
+import { api, request } from '../api'
+
+// Training runs only on your own computer. The public website shows the saved results.
+export const canTrain = ['localhost', '127.0.0.1'].includes(window.location.hostname)
 
 // The same host name as the portal, so that the browser sends the portal's sign-in too.
 const STUDIO = `${window.location.protocol}//${window.location.hostname}:8001`
@@ -13,12 +16,12 @@ const call = (path, method = 'GET', body) =>
 
 export const studio = {
   settings: () => call('settings'),
-  versions: () => call('versions'),
+  versions: canTrain ? () => call('versions') : api.versions,
   start: (settings, note) => call('versions', 'POST', { settings, note }),
   stop: (version) => call(`versions/${version}/stop`, 'POST'),
   putLive: (version, reason) => call(`versions/${version}/live`, 'POST', { reason }),
   remove: (version) => call(`versions/${version}`, 'DELETE'),
-  data: (version) => call(`versions/${version}/data`),
+  data: canTrain ? (version) => call(`versions/${version}/data`) : api.versionData,
   tryPerson: (version, trial) => call(`versions/${version}/try`, 'POST', trial),
   checkFile: (version, file) => call(`versions/${version}/check-file`, 'POST', file),
   fileLink: (version, dataset) => `${STUDIO}/versions/${version}/data/${dataset}.csv`,

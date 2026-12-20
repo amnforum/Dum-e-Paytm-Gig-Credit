@@ -29,4 +29,6 @@ urlpatterns = [
     path("admin/decisions/<int:debit_id>/review", views.ReviewView.as_view()),
     path("admin/partners", views.PartnerSettingsView.as_view()),
     path("admin/proof", views.ProofView.as_view()),
+    path("admin/versions", views.VersionsView.as_view()),
+    path("admin/versions/<str:version>/data", views.VersionDataView.as_view()),
 ]

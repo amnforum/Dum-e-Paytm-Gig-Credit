@@ -162,7 +162,7 @@ flowchart LR
 | Database | SQLite. Django can move to PostgreSQL or MySQL by changing its settings |
 | Neural Loan | Trained with JAX, then run with plain NumPy inside Django |
 | Forecast | scikit-learn |
-| Model Studio | FastAPI on its own port. It uses the admin's sign-in from the portal |
+| Model Studio | FastAPI on its own port. It uses the admin's sign-in from the portal. The public website shows its saved results, only to look at |
 | Signed pass | PyJWT with Ed25519 |
 | Answering questions about a weekly amount | OpenAI small model, optional. Fixed answers work without it |
 | Voice | The browser's own speech tools |

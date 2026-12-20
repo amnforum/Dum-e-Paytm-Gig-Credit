@@ -54,6 +54,8 @@ export const api = {
   partners: () => call('admin/partners'),
   setPartners: (settings) => call('admin/partners', 'PUT', settings),
   proof: () => call('admin/proof'),
+  versions: () => call('admin/versions'),
+  versionData: (version) => call(`admin/versions/${version}/data`),
 }
 
 export const rupees = (value) => `₹${Math.round(value).toLocaleString('en-IN')}`

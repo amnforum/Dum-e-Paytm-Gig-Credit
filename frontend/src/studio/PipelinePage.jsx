@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useOutletContext } from 'react-router-dom'
 import { useAction } from '../hooks'
 import { Card, ErrorMessage, Field, ReadGraph } from '../shared'
-import { showStart, showTime, studio } from './api'
+import { canTrain, showStart, showTime, studio } from './api'
 import { LineChart } from './charts'
 import { VersionPicker } from './StudioPage'
 
@@ -68,7 +68,7 @@ export default function PipelinePage() {
         </Card>
       )}
       <ErrorMessage>{error}</ErrorMessage>
-      <NewRun start={start} disabled={busy || isRunning} isRunning={isRunning} />
+      {canTrain && <NewRun start={start} disabled={busy || isRunning} isRunning={isRunning} />}
     </>
   )
 }
