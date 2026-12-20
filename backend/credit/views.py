@@ -6,7 +6,7 @@ from django.db.models import F, Sum
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, BasePermission, IsAdminUser
 from rest_framework.response import Response
@@ -291,3 +291,18 @@ class ProofView(AdminView):
         version = registry.live_version()
         return Response(registry.read(version, "test") | {
             "version": version, "published": registry.read(version, "data")["published"]})
+
+
+class VersionsView(AdminView):
+    """Saved training runs, only to look at. The Model Studio makes and changes them."""
+
+    def get(self, request):
+        return Response({"live": registry.live_version(),
+                         "versions": [registry.read(version) for version in registry.versions()]})
+
+
+class VersionDataView(AdminView):
+    def get(self, request, version):
+        if version not in registry.versions():
+            raise NotFound("This version does not exist")
+        return Response(registry.read(version, "data"))

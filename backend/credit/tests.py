@@ -303,10 +303,11 @@ class LoanJourney(TestCase):
     def test_steps_need_consent_and_each_portal_is_private(self):
         self.assertEqual(self.send(self.phone, "worker/income", consent=False).status_code, 400)
         self.assertEqual(self.send(self.phone, "worker/applications", amount=5_000).status_code, 400)
-        for path in ("overview", "workers", f"workers/{self.worker.id}", "partners", "proof", "feedback"):
+        for path in ("overview", "workers", f"workers/{self.worker.id}", "partners", "proof", "feedback", "versions", "versions/v1/data"):
             self.assertEqual(self.phone.get(f"/api/admin/{path}").status_code, 403)
             self.assertEqual(self.admin.get(f"/api/admin/{path}").status_code, 200)
         self.assertEqual(self.phone.get(f"/api/admin/workers/{self.worker.id}/risk").status_code, 403)
+        self.assertEqual(self.admin.get("/api/admin/versions/v0/data").status_code, 404)
         self.assertEqual(Client().get("/api/worker").status_code, 403)
 
     def test_every_demo_visitor_has_private_copies(self):
