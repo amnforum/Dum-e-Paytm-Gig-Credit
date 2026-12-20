@@ -16,7 +16,7 @@ const WORK_TYPES = [
 const BENEFITS = [
   [FileCheck2, 'No salary slip', 'Your payment history from any bank or UPI app becomes your work portfolio.'],
   [CalendarClock, 'Weekly, not a fixed EMI', 'Once a week, AutoPay takes an amount that fits what you earned. You know it a day before.'],
-  [Umbrella, 'Easier in slow months', 'Earn less and we take less. When money is tight, it can be ₹0.'],
+  [Umbrella, 'Flexible by design', 'When you earn less, the amount is lower. In a week without earnings, it is ₹0.'],
 ]
 
 export default function HomePage({ user }) {
@@ -26,16 +26,16 @@ export default function HomePage({ user }) {
       <section className="hero">
         <div>
           <h1>Credit that moves with your income</h1>
-          <p>It proves what you earn, finds a loan that is safe for you, and repays it in weekly amounts that follow your earnings. For delivery partners, freelancers, creators and everyone who earns without a salary.</p>
+          <p>It proves what you earn, finds a loan that fits you, and repays it in weekly amounts that follow your earnings. For delivery partners, freelancers, creators and everyone who earns without a salary.</p>
           <Link className="primary" to={user?.is_admin ? '/admin' : '/credit'}>
             <BadgeIndianRupee size={20} /> {user?.is_admin ? 'Open admin portal' : 'Check your limit'}
           </Link>
         </div>
         <Card className="hero-example">
           <span className="hint">Example, one ₹8,500 loan in different weeks</span>
-          <Row label="Good week, earned ₹8,346" value="₹2,200 to loan" />
+          <Row label="Higher-income week, earned ₹8,346" value="₹2,200 to loan" />
           <Row label="Usual week, earned ₹4,173" value="₹1,251 to loan" />
-          <Row label="Ill all week, earned ₹0" value="₹0 to loan" />
+          <Row label="Week off, earned ₹0" value="₹0 to loan" />
         </Card>
       </section>
 

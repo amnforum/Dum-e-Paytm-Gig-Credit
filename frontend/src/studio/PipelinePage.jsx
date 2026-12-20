@@ -1,6 +1,6 @@
 import { Check, Circle, LoaderCircle, Play, RotateCcw, Square, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useLocation, useOutletContext } from 'react-router-dom'
 import { useAction } from '../hooks'
 import { Card, ErrorMessage, Field, ReadGraph } from '../shared'
 import { showStart, showTime, studio } from './api'
@@ -57,7 +57,7 @@ export default function PipelinePage() {
               <LineChart
                 points={current.learning.map(({ step, cost }) => ({ x: step, y: cost }))} fromZero={false}
                 showX={(value) => `Step ${Math.round(value).toLocaleString('en-IN')}`} showY={(value) => value.toFixed(2)}
-                label="Training cost. Lower means fewer late loans and fewer days short of money."
+                label="Training cost. Lower means fewer late loans and fewer low-balance days."
               >
                 <ReadGraph parts={LEARNING_PARTS}>
                   Do not judge the model by this graph. The final test on new people decides.
@@ -93,14 +93,15 @@ function NewRun({ start, disabled, isRunning }) {
   const { run, error } = useAction()
   const [options, setOptions] = useState(null)
   const [values, setValues] = useState(null)
-  const [note, setNote] = useState('')
+  const { state: feedback } = useLocation() // Comes from the Evaluation page.
+  const [note, setNote] = useState(feedback?.note ?? '')
   useEffect(() => {
     run(async () => {
       const loaded = await studio.settings()
       setOptions(loaded)
-      setValues(loaded.full)
+      setValues(feedback?.settings ?? loaded.full)
     })
-  }, [run])
+  }, [run, feedback])
   if (!options) return <ErrorMessage>{error}</ErrorMessage>
 
   const { form, full, quick } = options
@@ -108,6 +109,10 @@ function NewRun({ start, disabled, isRunning }) {
     const name = (group.$ref ?? group.allOf[0].$ref).split('/').at(-1)
     return { id, title: group.title, fields: Object.entries(form.$defs[name].properties) }
   })
+  const fill = (choice) => {
+    setValues(choice)
+    setNote('') // The feedback is no longer in the form.
+  }
   const set = (group, name) => (event) =>
     setValues({ ...values, [group]: { ...values[group], [name]: event.target.value } })
   const changed = (group) => Object.keys(full[group]).filter((name) => Number(values[group][name]) !== full[group][name]).length
@@ -121,10 +126,11 @@ function NewRun({ start, disabled, isRunning }) {
   return (
     <Card title="Start a new run" action={(
       <div className="title-actions">
-        <button className="secondary small" onClick={() => setValues(quick)}>Fill in a quick try</button>
-        <button className="secondary small" onClick={() => setValues(full)}><RotateCcw size={14} /> Fill in a full run</button>
+        <button className="secondary small" onClick={() => fill(quick)}>Fill in a quick try</button>
+        <button className="secondary small" onClick={() => fill(full)}><RotateCcw size={14} /> Fill in a full run</button>
       </div>
     )}>
+      {feedback && note === feedback.note && <p className="notice">The form is filled in with the feedback from the reviews. Check it, then run.</p>}
       <p>Change anything below, then run. A run never touches the live model. You decide that later, on the Versions page.</p>
       <form onSubmit={send}>
         {groups.map(({ id, title, fields }) => (

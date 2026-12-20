@@ -1,7 +1,7 @@
 """The loan journey: collect payment history, build the work portfolio, apply, then repay by weekly AutoPay."""
 
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import lru_cache
 
 import numpy as np
@@ -9,14 +9,16 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
-from credit.models import Debit, IncomeProfile, Loan, LoanApplication, PartnerSettings, Payment, Worker
+from credit.models import Debit, IncomeProfile, Loan, LoanApplication, PartnerSettings, Payment, Review, Worker
 from engine.assistant import Assistant
-from engine.care import next_step
+from engine.care import STEPS, next_step
+from engine.feedback import (AGREE_GOAL, COMPLETED_GOAL, LOW_HELD_GOAL, Verdict, check_forecasts, suggest, why_review)
 from engine.forecast import MONTH, WEEK
 from engine.lending import (CONTRACT, DEBIT_DAY, LOAN_DAYS, NOTICE_DAY, SHORTEST_HISTORY, LoanDesigner, fill_history)
 from engine.partners import LENDER_NAME, Scenario, SimulatedLender, replay_day
 from engine.portfolio import PortfolioError, PortfolioSigner, verify_portfolio, work_score
-from engine.registry import Models, live_models
+from engine.registry import Models, live_models, live_version, read as read_version
+from engine.risk import account_status, measure, risk_factors
 from engine.statement import Reading, StatementError, Transaction, merge, read_file, read_history
 from engine.workers import Budget
 
@@ -159,6 +161,45 @@ def simulate(worker: Worker, amount: int) -> dict:
     }
 
 
+def assess_risk(worker: Worker) -> dict:
+    """For the admin: the risk of the open loan from today on, or of a new loan at this person's limit."""
+    profile = IncomeProfile.objects.filter(worker=worker).first()
+    if not profile:
+        raise JourneyError("This person has not shared their income yet")
+    reading, loan = _read(worker), _open_loan(worker)
+    designer = _loan_designer(worker, reading)
+    expected = float(designer.next_month["middle"][0])
+    if loan:
+        exposure, repayment = loan.remaining, monthly_guide(profile, loan)["to_loan"]
+        unpaid = designer.unpaid_from_today(loan.choose_debit, loan.due, loan.remaining, loan.days, loan.pattern,
+                                            loan.living_cost, loan.most_per_debit)
+    else:
+        amount = profile.safe_limit or CONTRACT.min_loan
+        design = designer.design(amount)
+        exposure, repayment = int(CONTRACT.amount_due(amount)), design.first_month
+        unpaid = design.owed[:, -1] * exposure
+    risk = measure(unpaid, designer.pass_mark)
+    return risk | {
+        "is_open_loan": bool(loan), "exposure": exposure, "futures": len(unpaid), "model_version": live_version(),
+        "days_past_due": loan.days_past_due if loan else 0,
+        "account_status": account_status(loan.days_past_due) if loan else "No open loan",
+        "recommendation": _recommend(risk, loan, profile.safe_limit, worker.is_bank_confirmed),
+        "factors": risk_factors(reading.daily_income, reading.by_source, expected, designer.budget.living_cost * MONTH,
+                                reading.other_loans, repayment, *_payment_record(worker), worker.is_bank_confirmed),
+    }
+
+
+def _recommend(risk, loan, limit, bank_confirmed) -> str:
+    if loan:
+        if loan.care_step != "on_track":
+            return STEPS[loan.care_step]
+        return "Review the repayment plan with the borrower" if risk["grade"] == "D" else (
+            "Continue as planned" if risk["within_policy"] else "Monitor weekly. No action is needed now")
+    if not limit:
+        return "Not eligible at present. Review again when new income is recorded"
+    return f"Eligible for up to ₹{limit:,}" if bank_confirmed else "Confirm the income with the bank before lending"
+
+
 @transaction.atomic
 def apply_for_loan(worker: Worker, amount: int) -> LoanApplication:
     """The worker agrees to share the portfolio and to a weekly AutoPay with a maximum."""
@@ -228,7 +269,7 @@ def pay_now(worker: Worker, amount: int) -> None:
     loan = _need_loan(worker)
     amount = min(amount, loan.remaining)
     if amount > worker.balance:
-        raise JourneyError("Your bank balance is too low for this amount")
+        raise JourneyError("This amount is more than your account balance. Choose a lower amount")
     debit = loan.debits.last()
     if not debit or debit.status != Status.WAITING:
         debit = Debit(loan=loan, day=loan.days, income=_income_since_last_debit(loan, _read(worker)), monthly_low=0,
@@ -341,6 +382,60 @@ def _reason(loan, amount, income, held_back) -> str:
     if income < 0.6 * loan.pattern.usual_income:
         return "bad_week"
     return "careful_month" if held_back else "steady"
+
+
+# Feedback for the next training run
+
+def feedback() -> dict:
+    """How the live model does with the accounts in the portal, the decisions to review, and what the reviews would change."""
+    version = live_version()
+    run, test = read_version(version), read_version(version, "test")
+    since = datetime.fromisoformat(run.get("approval", {}).get("at") or run["started"])
+    decided = Debit.objects.filter(monthly_low__gt=0).exclude(status__in=(Status.ANNOUNCED, Status.WAITING)).exclude(
+        income=0, amount=0).select_related("loan__worker__user", "review")
+    reviewed = [debit for debit in decided if hasattr(debit, "review") and debit.review.reviewed_at >= since]
+    verdicts = [debit.review.verdict for debit in reviewed]
+    asked = [debit for debit in decided if debit.status in (Status.PAID, Status.PAID_BY_WORKER, Status.FAILED, Status.MISSED)
+             and debit.reason != "bank_failed"]
+    forecasts = [item for loan in Loan.objects.select_related("worker__user") for item in _past_forecasts(loan)]
+    return {
+        "version": version, "since": since,
+        "tested": {"low_held": test["forecast"]["low_estimate_held"], "forecast_error": test["forecast"]["error_rupees"],
+                   "completed": 1 - test["repayment"]["neural_loan"]["failed_debits"]},
+        "live": {
+            "low_held": _share([item["held"] for item in forecasts]),
+            "completed": _share([bool(debit.paid) for debit in asked]),
+            "agreed": _share([verdict == Verdict.RIGHT for verdict in verdicts]),
+            "forecast_error": {"value": float(np.mean([item["error"] for item in forecasts])) if forecasts else None,
+                               "count": len(forecasts)},
+        },
+        "goals": {"low_held": LOW_HELD_GOAL, "completed": COMPLETED_GOAL, "agreed": AGREE_GOAL},
+        "decisions": sorted(({
+            "id": debit.id, "worker_id": debit.loan.worker_id, "worker_name": str(debit.loan.worker), "week": debit.week,
+            "income": debit.income, "amount": debit.amount, "monthly_low": debit.monthly_low, "status": debit.status,
+            "why": why_review(debit.income, debit.amount, debit.status),
+            "verdict": debit.review.verdict if debit in reviewed else None,
+            "reviewer": debit.review.reviewer.get_full_name() if debit in reviewed and debit.review.reviewer else None,
+        } for debit in decided), key=lambda item: (item["why"] is None, -item["week"])),
+        "next_run": suggest(verdicts, run["settings"]),
+    }
+
+
+def review_decision(debit: Debit, verdict: str, reviewer) -> None:
+    Review.objects.update_or_create(debit=debit, defaults={"verdict": verdict, "reviewer": reviewer})
+
+
+def _past_forecasts(loan) -> list[dict]:
+    """Every forecast made during this loan whose 30 days are over."""
+    worker = loan.worker
+    daily_income = read_history(worker.history(), owner=worker.user.get_full_name(), skip=LENDER_NAME).daily_income
+    first_day = worker.today - timedelta(days=len(daily_income) - 1)
+    return check_forecasts(daily_income, [((debit.date - first_day).days, debit.monthly_low, debit.monthly_expected)
+                                          for debit in loan.debits.filter(monthly_low__gt=0)])
+
+
+def _share(answers: list[bool]) -> dict:
+    return {"value": float(np.mean(answers)) if answers else None, "count": len(answers)}
 
 
 # Shared helpers

@@ -54,7 +54,7 @@ class LoanModel(Group):
     late_cost: float = Field(6.0, ge=0, le=30, title="Cost of a late loan", description="Money still owed in week 26")
     unpaid_cost: float = Field(6.0, ge=0, le=30, title="Cost of an unpaid loan", description="Money still owed in week 32")
     behind_cost: float = Field(1.0, ge=0, le=10, title="Cost of falling behind", description="During the loan")
-    short_cost: float = Field(1.7, ge=0, le=10, title="Cost of short days", description="Days without enough living money. Higher is gentler on the worker")
+    short_cost: float = Field(1.7, ge=0, le=10, title="Cost of low-balance days", description="Days below essential expenses. Higher protects the worker more")
 
 
 class Settings(Group):

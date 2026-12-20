@@ -90,7 +90,7 @@ Needed for a real launch: Paytm's own payment data with consent, Account Aggrega
 |---|---|---|
 | Learn | The maker AI lives through about 1.5 million practice loans, and learns from how each one ended | [Deep hedging](https://arxiv.org/html/2410.22568v1), used on trading desks |
 | Create | The maker writes 73 numbers: a new small AI for this person and this loan. No training is needed | [Hypernetworks](https://arxiv.org/pdf/2602.02137), used for data centres |
-| Limit | The last layer cannot take more than 30% of new income, more than the AutoPay maximum, or the last two days of living money, whatever was learned | [HardNet](https://arxiv.org/abs/2410.10807) |
+| Limit | The last layer cannot take more than 30% of new income, more than the AutoPay maximum, or two days of essential expenses, whatever was learned | [HardNet](https://arxiv.org/abs/2410.10807) |
 | Test | It must repay in 96.5% of 400 futures and add at most 1 tight day a month. The aim is 95% in real life, and 96.5% was the lowest mark that gave it on separate workers. If not, the simple rule takes the same test | [Conformal policy control](https://arxiv.org/html/2603.02196) inspired the fallback. We do not use its mathematical guarantee |
 
 We found no product or paper that joins these for a loan. We read summaries, not every paper in full, so do not claim that nobody has done it.
@@ -99,7 +99,7 @@ We found no product or paper that joins these for a loan. We read summaries, not
 |---|---|
 | Forecast | Gradient boosting predicts a low and a middle income. Workers beat the low one about 9 times in 10 |
 | Possible futures | Finds workers with a similar past and uses what happened to them next |
-| Safe limit | The largest loan that passes the test |
+| Eligible limit | The largest loan that passes the test |
 | No loan | Offered to nobody whose expected income is below their living cost |
 | Work score | Average of the parts on the worker's page: length of history, steady income, earnings above living cost, and past repayments. It explains and never decides |
 
@@ -124,6 +124,20 @@ Limits agreed once, in the Flex Contract:
 - Never the payments themselves.
 - The worker sees the same summary before applying, and can delete the history when no loan is open.
 - The signature shows that nobody changed it. It expires, so old income cannot be reused for long.
+
+### Risk assessment (admin only)
+
+`engine/risk.py` describes each borrower in the terms a credit team uses. It needs no extra model: the figures come from the 400 possible futures. For an open loan they are worked out from today on.
+
+| Figure | Meaning |
+|---|---|
+| Probability of default | Share of futures in which the loan is not fully repaid by the final date |
+| Expected loss | Average amount still unpaid across all futures |
+| Risk grade | A and B are within policy, C is up to 3 times the policy, D is above that |
+| Account status | RBI groups by days past due: Standard, SMA-0, SMA-1, SMA-2, NPA. Planned ₹0 weeks do not count |
+| Risk factors | Seven facts, each against a benchmark. The benchmarks are prototype policy |
+
+Workers never see the grade. The assessment supports the lender's decision and does not replace it.
 
 ## 7. Stack
 
@@ -164,9 +178,38 @@ flowchart LR
 | LoanApplication | Each request, the lender's decision and the summary shared |
 | Loan | Amount, total due, amount left, AutoPay on or off, help needed, and the person's own AI. The database allows one open loan per worker |
 | Debit | Each week's income, amount, result and reason |
+| Review | What a person thinks of one weekly decision |
 | PartnerSettings | How the simulated bank and lender behave |
 
-The file list is in [README.md](README.md).
+### Where things are
+
+| Place | Job |
+|---|---|
+| `backend/engine/` | The AI and lending rules, in plain Python with no Django |
+| `backend/engine/forecast.py` | Our trained income model and the search for similar workers |
+| `backend/engine/neural_loan.py` | The Neural Loan: creates each person's own AI and lets it decide |
+| `backend/engine/lending.py` | Agreed limits, safe limit, and the test every AI must pass |
+| `backend/engine/statement.py` | Reads bank and UPI statements, and finds who paid for work |
+| `backend/engine/portfolio.py` | The work score and the signed portfolio a lender sees |
+| `backend/engine/care.py` | What to do when a weekly payment does not go through |
+| `backend/engine/settings.py` | Every setting of a training run, with its limits. The form in the Model Studio is made from it |
+| `backend/engine/datasets.py` | The six datasets and their checks |
+| `backend/engine/pipeline.py` | The seven training steps, and the checks before a version can go live |
+| `backend/engine/feedback.py` | Turns human reviews and live results into the setting for the next training run |
+| `backend/engine/risk.py` | Risk grade, expected loss and risk factors for the admin |
+| `backend/engine/registry.py` | The saved versions, and which one is live |
+| `backend/engine/train.py` | Trains the loan model, with JAX |
+| `backend/engine/workers.py` | Generated work histories, checked against published Indian figures |
+| `backend/engine/partners.py` | Simulated bank and lender |
+| `backend/engine/proof.py` | Compares the Neural Loan with a fixed EMI, a fixed share and a simple rule |
+| `backend/studio/` | The Model Studio API, with FastAPI |
+| `backend/credit/models.py` | SQL tables |
+| `backend/credit/services.py` | The loan journey, from income check to last repayment |
+| `backend/credit/views.py` | API for both portals |
+| `frontend/src/worker/` | Worker portal pages |
+| `frontend/src/admin/` | Admin portal pages, with the simulation for each person |
+| `frontend/src/studio/` | Model Studio pages |
+| `frontend/src/banker/` | The virtual banker: face, voice, words and walkthrough |
 
 ## 8. Model Studio: how a model is made
 
@@ -178,9 +221,13 @@ flowchart LR
   D --> E[Set the pass mark]
   E --> F[Final test on new people]
   F --> G{All checks passed?}
-  G -->|Yes| H[Admin can put it live]
+  G -->|Yes| H[A person signs off, with a reason]
   G -->|No| I[Cannot go live]
-  H --> J[Go back to an older version at any time]
+  H --> J[Live in the portal]
+  J --> K[Compare with real results]
+  J --> L[People review weekly decisions]
+  L --> M[Feedback changes one training setting]
+  M --> A
 ```
 
 | Dataset | People | Used for |
@@ -208,7 +255,20 @@ flowchart LR
 | Running loans do not change | Each loan keeps the AI it was agreed with |
 | Own data can be tested | Upload incomes as CSV. It is read once and not saved. It tests the income model only |
 
-Limits: runs are one at a time on one computer, and files are kept in a folder. A real launch needs a job queue, shared storage, a second person's approval, and a watch on live results. If many versions are tried on the same final test people, the best one is partly luck, so use new people before a launch.
+### Evaluation, human review and feedback
+
+| Part | How |
+|---|---|
+| Evaluation | The Evaluation page shows the test result next to the live result: low estimate held, payments completed, people who agree, forecast error |
+| Review queue | Decisions that need attention come first: not completed, ₹0 in a week with income, or more than 20% taken |
+| Human review | The admin marks the amount as too low, right or too high. It never changes a payment |
+| Feedback | After 5 reviews, the cost of low-balance days moves by up to 30%. "Too high" raises it, so the next AI takes less |
+| Safety | The new version must pass the same checks, then a person signs it off. Their name, reason and time are saved |
+| Fresh start | Reviews count only since the live version went live, so the same feedback is never used twice |
+
+The test people and the goals never change because of feedback. Otherwise the model could pass by making the exam easier.
+
+Limits: runs are one at a time on one computer, and files are kept in a folder. A real launch needs a job queue, shared storage, and reviewers who are not the people who trained the model. If many versions are tried on the same final test people, the best one is partly luck, so use new people before a launch.
 
 ## 9. Design rules in the code
 
@@ -230,7 +290,7 @@ Limits: runs are one at a time on one computer, and files are kept in a folder. 
 | Money collected on time | 86.2% | 86.7% | 90.6% | 93.0% |
 | Months behind schedule | 31.2% | 32.1% | 22.3% | 16.3% |
 | Debits that failed | 49.0% | 30.8% | 0% | 0% |
-| Extra days short of living money | 6.1 | 5.0 | 5.7 | 6.0 |
+| Low-balance days added | 6.1 | 5.0 | 5.7 | 6.0 |
 
 | Work | Fixed EMI, on time | Neural Loan, on time | Got a safe loan | Average safe loan | Safe loans repaid |
 |---|---|---|---|---|---|
@@ -241,7 +301,7 @@ Limits: runs are one at a time on one computer, and files are kept in a folder. 
 
 | Other checks | Result |
 |---|---|
-| Safe limit | Predicted 96.7% repaid, 95.5% were. The aim was 95% |
+| Eligible limit | Predicted 96.7% repaid, 95.5% were. The aim was 95% |
 | Same total money lent by income alone | 90.9% repaid |
 | New users with 60 days of history | 47% got a loan, average Rs 4,818, 97.1% repaid |
 | New users with 90 days of history | 48% got a loan, average Rs 15,290, 95.2% repaid |
@@ -273,4 +333,5 @@ Open the worker portal and the admin portal side by side.
 | 6 | Worker | Turn AutoPay off, then Admin: Usual week | "He cancelled AutoPay. He gets a pay link, not a threat." |
 | 7 | Admin | Open Sahana | "Same engine, an influencer. She is paid twice a month, so most weeks are zero." |
 | 8 | Admin | Open Model Studio, show the datasets and version 1's checks | "Every model is tested on 1,000 new people before it can touch a loan." |
-| 9 | Worker | Sign up as a new person and add a statement | "New to Paytm? Bring the history from any bank or UPI app." |
+| 9 | Admin | Open Evaluation, review five decisions, press "Use this feedback in a new run" | "People check the AI, and their answers train the next version. Nothing goes live without a signature." |
+| 10 | Worker | Sign up as a new person and add a statement | "New to Paytm? Bring the history from any bank or UPI app." |

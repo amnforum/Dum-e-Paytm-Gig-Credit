@@ -4,7 +4,7 @@ import { useServerData } from '../hooks'
 import { ErrorMessage } from '../shared'
 import { studio } from './api'
 
-const PAGES = [['pipeline', 'Pipeline'], ['datasets', 'Datasets'], ['versions', 'Versions'], ['try', 'Try a model']]
+const PAGES = [['pipeline', 'Pipeline'], ['datasets', 'Datasets'], ['versions', 'Versions'], ['evaluation', 'Evaluation'], ['try', 'Try a model']]
 const REFRESH = 2000
 
 /** Frame of the Model Studio. Its pages share the list of versions and the one that is picked. */

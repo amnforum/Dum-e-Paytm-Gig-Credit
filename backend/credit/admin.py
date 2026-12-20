@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from credit.models import Debit, IncomeProfile, Loan, LoanApplication, PartnerSettings, Payment, Worker
+from credit.models import Debit, IncomeProfile, Loan, LoanApplication, PartnerSettings, Payment, Review, Worker
 
 
 @admin.register(Worker)
@@ -33,6 +33,12 @@ class DebitAdmin(admin.ModelAdmin):
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
     list_display = ["worker", "date", "party", "amount", "origin", "bank_confirmed"]
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ["debit", "verdict", "reviewer", "reviewed_at"]
+    list_filter = ["verdict"]
 
 
 admin.site.register(PartnerSettings)

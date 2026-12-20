@@ -68,10 +68,10 @@ export function Choices({ label, options, value, onChange, disabled }) {
  * The info icon under a graph. `parts` are [what you see, what it means, class of its line in the legend].
  * The children say what this graph shows right now.
  */
-export function ReadGraph({ parts, children }) {
+export function ReadGraph({ title = 'How to read this graph', parts, children }) {
   return (
     <details className="read-graph">
-      <summary><Info size={16} aria-hidden="true" /> How to read this graph</summary>
+      <summary><Info size={16} aria-hidden="true" /> {title}</summary>
       <ul>
         {parts.map(([see, meaning, line]) => (
           <li key={see}>{line && <i className={`key ${line}`} />}<strong>{see}:</strong> {meaning}</li>

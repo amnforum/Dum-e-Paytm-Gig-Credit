@@ -6,8 +6,8 @@ const METHODS = [['fixed_emi', 'Fixed EMI'], ['fixed_share', 'Fixed share'], ['s
 const MEASURES = [
   ['collected_on_time', 'Money collected on time', (value) => percent(value)],
   ['months_behind', 'Months behind schedule', (value) => percent(value)],
-  ['failed_debits', 'Debits that failed', (value) => percent(value, 1)],
-  ['extra_short_days', 'Extra days short of living money', (value) => value.toFixed(1)],
+  ['failed_debits', 'Returned debits', (value) => percent(value, 1)],
+  ['extra_short_days', 'Low-balance days added', (value) => value.toFixed(1)],
 ]
 
 export default function ProofPage() {
@@ -29,15 +29,15 @@ export default function ProofPage() {
         </Table>
         <ul className="findings">
           <li>
-            <strong>{safe.repaid >= 0.95 ? 'The safe limit kept its 95% promise.' : 'The safe limit fell short of its 95% promise.'}</strong> It predicted {percent(limits.promised_repaid, 1)} of loans
-            repaid. {percent(safe.repaid, 1)} were. It refused {percent(1 - safe.given_credit)} of people.
+            <strong>{safe.repaid >= 0.95 ? 'The eligible limit kept its 95% promise.' : 'The eligible limit fell short of its 95% promise.'}</strong> It predicted {percent(limits.promised_repaid, 1)} of loans
+            repaid. {percent(safe.repaid, 1)} were. {percent(1 - safe.given_credit)} of people were not eligible yet.
           </li>
           <li>
             <strong>It chose better than income alone.</strong> When the same total money is lent to everyone by income,
             only {percent(limits.income_rule.repaid, 1)} repaid.
           </li>
           <li>
-            <strong>Bad bank days do not break it.</strong> If one debit in ten fails at the bank, it still
+            <strong>It holds up when banks have problems.</strong> If one debit in ten fails at the bank, it still
             collects {percent(repayment.neural_loan_bad_bank.collected_on_time)} on time.
           </li>
           <li>
@@ -79,7 +79,7 @@ export default function ProofPage() {
       </Card>
 
       <Card title="Results for each kind of work">
-        <Table head={['Work', 'Fixed EMI, on time', 'Neural Loan, on time', 'Got a safe loan', 'Average safe loan', 'Safe loans repaid']}>
+        <Table head={['Work', 'Fixed EMI, on time', 'Neural Loan, on time', 'Eligible', 'Average loan', 'Loans repaid']}>
           {Object.entries(proof.by_work_type).map(([name, result]) => (
             <tr key={name}>
               <th scope="row">{name}</th>

@@ -102,12 +102,14 @@ class ModelStudio(SimpleTestCase):
             self.assertEqual(self.studio.get("/versions").status_code, 403)
 
     def test_only_a_version_that_passed_every_check_goes_live(self):
-        app.dependency_overrides[only_admin] = lambda: None
+        app.dependency_overrides[only_admin] = lambda: "Test Admin"
         for passed, status in ((False, 409), (True, 200)):
             version = registry.new_version()
             registry.write(version, {"status": "done", "can_go_live": passed})
-            self.assertEqual(self.studio.post(f"/versions/{version}/live").status_code, status)
+            self.assertEqual(self.studio.post(f"/versions/{version}/live", json={"reason": "Good results"}).status_code, status)
         self.assertEqual(registry.live_version(), version)
+        self.assertEqual(registry.read(version)["approval"]["by"], "Test Admin")
+        self.assertEqual(self.studio.post(f"/versions/{version}/live", json={}).status_code, 422, "a person must say why")
         self.assertEqual(self.studio.delete(f"/versions/{version}").status_code, 400)
 
 
@@ -191,6 +193,10 @@ class LoanJourney(TestCase):
 
     def test_weekly_debits_repay_the_loan_and_a_new_one_can_start(self):
         self.assertEqual(self.borrow()["decision"], "approved")
+        risk = self.admin.get(f"/api/admin/workers/{self.worker.id}/risk").json()
+        self.assertEqual((risk["account_status"], risk["exposure"]), ("Standard", Loan.objects.get().due))
+        self.assertTrue(risk["within_policy"], "a loan inside the limit starts inside the risk policy")
+        self.assertNotIn("default_chance", self.me()["profile"] or {}, "workers never see the risk grade")
         weeks = 0
         while Loan.objects.get().remaining and weeks < 40:
             self.pass_days(7)
@@ -201,6 +207,21 @@ class LoanJourney(TestCase):
         self.assertEqual(paid, worker["loan"]["due"])
         paid_weeks, asked_weeks = self.me("income", consent=True)["profile"]["lender_sees"]["weeks_paid_on_time"].split(" of ")
         self.assertEqual(paid_weeks, asked_weeks)
+
+    def test_reviews_change_the_next_training_run_but_not_the_loan(self):
+        self.borrow(self.me("income", consent=True)["profile"]["safe_limit"])
+        self.pass_days(35)
+        self.pass_days(7)
+        before, start = self.me()["loan"], self.admin.get("/api/admin/feedback").json()
+        self.assertFalse(start["next_run"]["is_ready"])
+        self.assertGreater(start["live"]["forecast_error"]["count"], 0)
+        for decision in start["decisions"]:
+            after = self.admin.put(f"/api/admin/decisions/{decision['id']}/review", {"verdict": "too_high"},
+                                   content_type="application/json").json()
+        self.assertEqual(after["live"]["agreed"], {"value": 0, "count": len(start["decisions"])})
+        self.assertTrue(after["next_run"]["is_ready"])
+        self.assertGreater(after["next_run"]["new"], after["next_run"]["now"], "too high means: take less next time")
+        self.assertEqual(self.me()["loan"], before)
 
     def test_amount_is_announced_a_day_before_and_can_be_skipped_twice(self):
         self.borrow()
@@ -247,6 +268,7 @@ class LoanJourney(TestCase):
         self.assertEqual(paid["debits"][-1]["status"], "paid_by_worker")
         self.pass_days(35)
         self.assertEqual(self.me()["loan"]["care_step"], "call")
+        self.assertEqual(self.admin.get(f"/api/admin/workers/{self.worker.id}/risk").json()["account_status"], "SMA-0")
         self.me("autopay", on=True)
         self.pass_days(14)
         self.assertEqual(self.me()["loan"]["care_step"], "on_track")
@@ -279,7 +301,8 @@ class LoanJourney(TestCase):
     def test_steps_need_consent_and_each_portal_is_private(self):
         self.assertEqual(self.send(self.phone, "worker/income", consent=False).status_code, 400)
         self.assertEqual(self.send(self.phone, "worker/applications", amount=5_000).status_code, 400)
-        for path in ("overview", "workers", f"workers/{self.worker.id}", "partners", "proof"):
+        for path in ("overview", "workers", f"workers/{self.worker.id}", "partners", "proof", "feedback"):
             self.assertEqual(self.phone.get(f"/api/admin/{path}").status_code, 403)
             self.assertEqual(self.admin.get(f"/api/admin/{path}").status_code, 200)
+        self.assertEqual(self.phone.get(f"/api/admin/workers/{self.worker.id}/risk").status_code, 403)
         self.assertEqual(Client().get("/api/worker").status_code, 403)

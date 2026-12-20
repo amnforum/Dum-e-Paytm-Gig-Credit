@@ -29,7 +29,7 @@ def work_score(history, expected_month: float, monthly_living_cost: float, weeks
     parts = {
         "Length of history": len(history) / (GOOD_MONTHS * MONTH),
         "Steady income": 1 - months.std() / average if len(months) > 1 else 0,
-        "Earns above living cost": expected_month / (max(monthly_living_cost, 1) * GOOD_COVER),
+        "Income above expenses": expected_month / (max(monthly_living_cost, 1) * GOOD_COVER),
     }
     if weeks_asked:
         parts["Paid on time"] = weeks_paid / weeks_asked

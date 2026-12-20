@@ -14,7 +14,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView, exception_handler
 
 from credit import serializers, services
-from credit.models import Loan, LoanApplication, PartnerSettings, Worker
+from credit.models import Debit, Loan, LoanApplication, PartnerSettings, Worker
 from engine import registry
 
 RECENT_APPLICATIONS = 8
@@ -184,10 +184,12 @@ class OverviewView(AdminView):
     def get(self, request):
         totals = Loan.objects.aggregate(lent=Sum("amount"), collected=Sum(F("due") - F("remaining")),
                                         remaining=Sum("remaining"))
+        overdue = sum(loan.remaining for loan in Loan.objects.filter(remaining__gt=0) if loan.days_past_due > 30)
         applications = LoanApplication.objects.select_related("worker__user")[:RECENT_APPLICATIONS]
         return Response({
             "workers": Worker.objects.count(),
             "open_loans": Loan.objects.filter(remaining__gt=0).count(),
+            "at_risk": overdue / totals["remaining"] if totals["remaining"] else 0,
             **{name: total or 0 for name, total in totals.items()},
             "applications": serializers.ApplicationSerializer(applications, many=True).data,
         })
@@ -228,6 +230,29 @@ class WorkerSimulationView(WorkerDetailView):
     def post(self, request, worker_id):
         amount = _read(serializers.AmountSerializer, request)["amount"]
         return Response(services.simulate(self.find(worker_id), amount))
+
+
+class WorkerRiskView(WorkerDetailView):
+    """Credit risk of this person. Workers never see it."""
+
+    http_method_names = ["get"]
+
+    def get(self, request, worker_id):
+        return Response(services.assess_risk(self.find(worker_id)))
+
+
+class FeedbackView(AdminView):
+    def get(self, request):
+        return Response(services.feedback())
+
+
+class ReviewView(AdminView):
+    """A person says if one weekly decision was right. It never changes the payment."""
+
+    def put(self, request, debit_id):
+        debit = get_object_or_404(Debit.objects.exclude(status__in=(Debit.Status.ANNOUNCED, Debit.Status.WAITING)), pk=debit_id)
+        services.review_decision(debit, _read(serializers.ReviewSerializer, request)["verdict"], request.user)
+        return Response(services.feedback())
 
 
 class PartnerSettingsView(AdminView):

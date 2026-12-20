@@ -30,8 +30,8 @@ PORTAL_PAGES = [f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") f
 LARGEST_FILE = 10_000_000
 
 
-def only_admin(request: Request) -> None:
-    """Ask the portal who is signed in. The browser sends the same cookie to both, as they share one host name."""
+def only_admin(request: Request) -> str:
+    """Ask the portal who is signed in, and return their name. The browser sends the same cookie to both, as they share one host name."""
     question = PortalRequest(f"{PORTAL}/api/session", headers={"Cookie": request.headers.get("cookie", "")})
     try:
         with urlopen(question, timeout=10) as answer:
@@ -40,6 +40,7 @@ def only_admin(request: Request) -> None:
         raise HTTPException(503, "Start the portal first. The Model Studio uses its sign-in.") from error
     if not user or not user["is_admin"]:
         raise HTTPException(403, "Sign in to the portal as an admin")
+    return user["name"]
 
 
 def known_version(version: str = Path(pattern=r"^v\d{1,6}$")) -> str:
@@ -76,6 +77,10 @@ def explain_problem(_, problem: ValueError):
 class NewRun(BaseModel):
     settings: Settings = FULL
     note: str = Field("", max_length=120)
+
+
+class Approval(BaseModel):
+    reason: str = Field(min_length=5, max_length=200, description="Why this version may be used for real loans")
 
 
 class Trial(BaseModel):
@@ -127,11 +132,11 @@ def stop_run(version: str = Depends(known_version)):
 
 
 @routes.post("/versions/{version}/live")
-def put_live(version: str = Depends(trained_version)):
+def put_live(approval: Approval, version: str = Depends(trained_version), admin: str = Depends(only_admin)):
     """The portal uses this version from its next request. Loans that are already running keep their own AI."""
     if not registry.read(version)["can_go_live"]:
         raise HTTPException(409, "This version did not pass every check")
-    registry.go_live(version)
+    registry.go_live(version, admin, approval.reason)
     return {"live": version}
 
 

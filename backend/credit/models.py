@@ -7,8 +7,9 @@ from django.db.models import Q
 
 from engine import statement
 from engine.care import FREE_SKIPS
+from engine.feedback import Verdict
 from engine.forecast import WEEK, EarningPattern
-from engine.lending import CONTRACT, choose_debit
+from engine.lending import CONTRACT, LOAN_DAYS, choose_debit
 from engine.neural_loan import NeuralLoan
 from engine.partners import LenderMode
 
@@ -141,6 +142,13 @@ class Loan(models.Model):
             missed += debit.status in (Debit.Status.FAILED, Debit.Status.MISSED)
         return missed
 
+    @property
+    def days_past_due(self) -> int:
+        """Weeks of ₹0 that the plan itself chose are not overdue."""
+        if not self.remaining:
+            return 0
+        return max(self.missed_weeks * WEEK, self.days - LOAN_DAYS - CONTRACT.extra_days, 0)
+
 
 class Debit(models.Model):
     """One week of repayment. The amount is announced a day before the bank pays it to the lender."""
@@ -180,6 +188,15 @@ class Debit(models.Model):
     @property
     def week(self) -> int:
         return self.day // WEEK + 1
+
+
+class Review(models.Model):
+    """What a person on the credit team thinks of one weekly decision. The next training run learns from these."""
+
+    debit = models.OneToOneField(Debit, on_delete=models.CASCADE, related_name="review")
+    verdict = models.CharField(max_length=10, choices=[(item.value, item.value) for item in Verdict])
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    reviewed_at = models.DateTimeField(auto_now=True)
 
 
 class PartnerSettings(models.Model):

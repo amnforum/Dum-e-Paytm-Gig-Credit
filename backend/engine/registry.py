@@ -9,6 +9,7 @@ import os
 import shutil
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -39,8 +40,11 @@ def load_models(version: str) -> Models:
     return Models(version, _load(version, "forecaster"), _load(version, "maker"), read(version)["pass_mark"])
 
 
-def go_live(version: str) -> None:
+def go_live(version: str, approved_by: str, reason: str) -> None:
+    """Passing the checks is not enough. A person signs off, and the version keeps who, why and when."""
     load_models(version)  # Fails here if a file is broken, before the portal is changed.
+    write(version, read(version) | {"approval": {
+        "by": approved_by, "reason": reason, "at": datetime.now().astimezone().isoformat(timespec="seconds")}})
     _write(LIVE_FILE, version)
 
 

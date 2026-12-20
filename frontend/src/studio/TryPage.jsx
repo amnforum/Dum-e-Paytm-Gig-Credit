@@ -11,20 +11,20 @@ const WORK_TYPES = ['Delivery and rides', 'Home services', 'Freelancer', 'Creato
 const showChange = (value) => `${value > 0 ? '+' : ''}${percent(value)}`
 const SLIDERS = [
   ['income_change', 'Change income', -0.8, 1, 0.05, showChange],
-  ['living_cost_change', 'Change living cost', -0.5, 1, 0.05, showChange],
+  ['living_cost_change', 'Change essential expenses', -0.5, 1, 0.05, showChange],
   ['history_days', 'History we have', 45, 180, 15, (value) => `${value} days`],
   ['amount', 'Loan to test', 3000, 75000, 500, rupees],
 ]
 const showExample = (position) => ({ examples }) => `${rupees(examples[position].to_loan)} of ${rupees(examples[position].income)}`
 const RESULTS = [
-  ['Safe limit', (result) => (result.safe_limit ? rupees(result.safe_limit) : 'No safe loan')],
-  ['The loan you tested', (result) => (result.is_safe ? 'Safe' : 'Not safe')],
+  ['Eligible limit', (result) => (result.safe_limit ? rupees(result.safe_limit) : 'Not eligible yet')],
+  ['The loan you tested', (result) => (result.is_safe ? 'Within policy' : 'Above policy')],
   ['Futures repaid', (result) => `${percent(result.repay_chance, 1)}, needs ${percent(result.pass_mark, 1)}`],
-  ['Extra tight days a month', (result) => `${result.tight_days.toFixed(1)}, at most 1`],
+  ['Low-balance days added a month', (result) => `${result.tight_days.toFixed(1)}, at most 1`],
   ['Usually repaid in', (result) => (result.weeks ? `${result.weeks} weeks` : 'Not repaid')],
   ['Next month, expected', (result) => rupees(result.next_month.middle)],
   ['Next month, low estimate', (result) => rupees(result.next_month.low)],
-  ['Slow week takes', showExample(0)], ['Usual week takes', showExample(1)], ['Good week takes', showExample(2)],
+  ['Lower-income week takes', showExample(0)], ['Usual week takes', showExample(1)], ['Higher-income week takes', showExample(2)],
 ]
 
 export default function TryPage() {

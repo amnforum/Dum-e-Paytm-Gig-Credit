@@ -14,9 +14,9 @@ STEPS = {
     "on_track": "On track",
     "reminder": "Reminder sent. The next amount is worked out again from the new balance.",
     "pay_link": "AutoPay is off. A pay link with the same weekly amount is sent instead.",
-    "income_missing": "No work income seen. The person is asked to connect the account they are paid in now.",
-    "call": "A person calls to agree on a new plan. No new credit until payments restart.",
-    "lender": "The lender takes over. A loss guarantee, if agreed, can be used now.",
+    "income_missing": "No recent work income seen. The borrower is asked to connect the account they are paid in now.",
+    "call": "Relationship call to agree a revised plan. New credit is paused until payments restart.",
+    "lender": "Handed to the lender. The loss guarantee, if agreed, applies from now.",
 }
 
 

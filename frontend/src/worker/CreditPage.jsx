@@ -7,7 +7,7 @@ import LimitStep from './LimitStep'
 import ConnectStep from './ConnectStep'
 import LoanView from './LoanView'
 
-const STEPS = [['connect', 'Your work'], ['limit', 'Your safe limit'], ['loan', 'Weekly AutoPay']]
+const STEPS = [['connect', 'Your work'], ['limit', 'Your limit'], ['loan', 'Weekly AutoPay']]
 const REFRESH = 3000
 
 export default function CreditPage() {

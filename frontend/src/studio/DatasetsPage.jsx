@@ -14,7 +14,7 @@ const BAR_PARTS = [
 ]
 const WEEK_PARTS = [
   ['Each point', 'the total income of one week'],
-  ['High and low points', 'good and slow weeks. A fixed EMI does not fit them'],
+  ['High and low points', 'higher and lower weeks. A fixed EMI does not fit them'],
   ['On the bottom line', 'no money came in that week'],
 ]
 
@@ -119,7 +119,7 @@ function OneDataset({ dataset }) {
   }))
   return (
     <Card title={`Inside: ${dataset.name}`}>
-      <Table head={['Work', 'People', 'Middle month', 'Paid days a month', 'Living cost', 'Paid by']}>
+      <Table head={['Work', 'People', 'Middle month', 'Paid days a month', 'Essential expenses', 'Paid by']}>
         {dataset.by_work_type.map((kind) => (
           <tr key={kind.name}>
             <th scope="row">{kind.name}</th>
@@ -152,7 +152,7 @@ function OneDataset({ dataset }) {
             </ReadGraph>
           </LineChart>
           <Row label="Average month" value={rupees(person.month)} />
-          <Row label="Living cost a month" value={rupees(person.living_cost)} />
+          <Row label="Essential expenses a month" value={rupees(person.living_cost)} />
         </div>
       </div>
     </Card>

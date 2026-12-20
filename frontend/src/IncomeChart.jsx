@@ -5,8 +5,8 @@ import { ReadGraph } from './shared'
 const PARTS = [
   ['Left side', 'money already earned in past months', 'past'],
   ['Right side', 'what happened next to workers with a similar past. Each thin line is one of them', 'future'],
-  ['Black line', 'a bad month. About 9 in 10 earn more than this', 'low'],
-  ['Dashed line', 'living cost. Money above it can repay a loan', 'living'],
+  ['Black line', 'a careful estimate. About 9 in 10 earn more than this', 'low'],
+  ['Dashed line', 'essential expenses. Income above it can repay a loan', 'living'],
 ]
 
 const WIDTH = 520
@@ -62,7 +62,7 @@ export default function IncomeChart({ profile, monthlyLiving }) {
             <span><i className="key past" />Earned</span>
             <span><i className="key future" />Workers with a similar past</span>
             <span><i className="key low" />Low estimate, 9 in 10 beat it</span>
-            <span><i className="key living" />Living cost</span>
+            <span><i className="key living" />Essential expenses</span>
           </>
         ) : month <= today ? (
           <span>{today - month === 0 ? 'Latest month' : `${today - month} months ago`}: earned {rupees(past[month])}</span>
@@ -73,8 +73,8 @@ export default function IncomeChart({ profile, monthlyLiving }) {
         )}
       </figcaption>
       <ReadGraph parts={PARTS}>
-        <strong>Right now:</strong> a bad next month is about {rupees(low[0])}, and living cost is {rupees(monthlyLiving)}.{' '}
-        {low[0] < monthlyLiving ? 'A bad month would not cover it, so a loan must stay small and flexible.' : 'Even a bad month covers it.'}
+        <strong>Right now:</strong> the careful estimate for next month is {rupees(low[0])}, and essential expenses are {rupees(monthlyLiving)}.{' '}
+        {low[0] < monthlyLiving ? 'So repayments stay flexible and follow the income.' : 'The estimate covers them.'}
       </ReadGraph>
     </figure>
   )

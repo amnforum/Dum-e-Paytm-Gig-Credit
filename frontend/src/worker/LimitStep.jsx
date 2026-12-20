@@ -9,7 +9,7 @@ import WorkProfile from './WorkProfile'
 import WorkScore from './WorkScore'
 
 const STEP = 500
-const ROOM_ABOVE_LIMIT = 1.5 // Lets the worker see why a larger loan is not safe.
+const ROOM_ABOVE_LIMIT = 1.5 // Lets the worker see why a larger loan is above the limit.
 const WAIT_FOR_SLIDER = 150 // Milliseconds
 
 export default function LimitStep({ credit, setCredit, run, busy, banker }) {
@@ -24,11 +24,11 @@ export default function LimitStep({ credit, setCredit, run, busy, banker }) {
     return (
       <>
         <Banker {...banker(isNew ? KEEP_BUILDING : NO_SAFE_LOAN)} />
-        <Card title={isNew ? `${daysLeft} more days of history needed` : 'We cannot offer a safe loan today'}>
+        <Card title={isNew ? `${daysLeft} more days of history needed` : 'Your limit is not ready yet'}>
           <p>
             {isNew
               ? 'Keep getting paid in this account, or add a statement from another bank or UPI app to finish sooner.'
-              : 'Your expected earnings leave too little after daily costs. Your portfolio is still yours. Please check again when your earnings improve.'}
+              : 'Your portfolio is saved. Your work score shows what can raise your limit. You can check again after your next payments.'}
           </p>
           {isNew && <progress className="light" value={profile.days_seen} max={profile.days_needed} aria-label="History collected" />}
         </Card>
@@ -66,7 +66,7 @@ export default function LimitStep({ credit, setCredit, run, busy, banker }) {
         <div className="stack">
         <Card id="your-plan">
           <div className="limit">
-            <span>You can safely borrow up to</span>
+            <span>You are eligible for up to</span>
             <strong>{rupees(profile.safe_limit)}</strong>
           </div>
           <label htmlFor="amount">Try an amount</label>
@@ -77,11 +77,11 @@ export default function LimitStep({ credit, setCredit, run, busy, banker }) {
           />
           {plan && (
             <>
-              <Row label="Chance you can repay it" value={percent(plan.repay_chance)} />
-              <Row label="Extra days short of money, a month" value={plan.tight_days.toFixed(1)} />
-              <Row label="Usually repaid in" value={plan.weeks ? `${plan.weeks} weeks` : 'Over 32 weeks'} />
+              <Row label="Repayment confidence" value={percent(plan.repay_chance)} />
+              <Row label="Low-balance days added a month" value={plan.tight_days.toFixed(1)} />
+              <Row label="Usually repaid in" value={plan.weeks ? `${plan.weeks} weeks` : 'More than 32 weeks'} />
               {plan.examples.map(({ name, income, to_loan: taken }) => (
-                <Row key={name} label={`${name}, you earn ${rupees(income)}`} value={`${rupees(taken)} to loan`} />
+                <Row key={name} label={`${name}, earning ${rupees(income)}`} value={`${rupees(taken)} to loan`} />
               ))}
               <Row label="AutoPay never takes more than" value={`${rupees(plan.most_per_debit)} at a time`} />
             </>
@@ -95,7 +95,7 @@ export default function LimitStep({ credit, setCredit, run, busy, banker }) {
             </button>
           ) : (
             <div className="refusal" role="status">
-              <p>This amount is above your safe limit. It could leave you short of money for daily costs.</p>
+              <p>This amount is above your current limit. A good repayment record can raise it.</p>
               <button className="secondary" onClick={() => choose(profile.safe_limit)}>
                 Use {rupees(profile.safe_limit)}
               </button>
@@ -118,7 +118,7 @@ function LenderSees({ facts }) {
       <Row label="Work" value={`${facts.work_type}, ${facts.paid_by.join(', ')}`} />
       <Row label="History" value={`${days} days${facts.bank_confirmed ? ', confirmed by bank' : ''}`} />
       <Row label="Average month" value={rupees(facts.average_month)} />
-      <Row label="Careful month" value={rupees(facts.careful_month)} />
+      <Row label="Careful estimate, a month" value={rupees(facts.careful_month)} />
       <Row label="Work score" value={facts.work_score} />
       <Row label="Other loans, a month" value={rupees(facts.other_loans_a_month)} />
       <Row label="Weeks paid on time" value={facts.weeks_paid_on_time === '0 of 0' ? 'First loan' : facts.weeks_paid_on_time} />

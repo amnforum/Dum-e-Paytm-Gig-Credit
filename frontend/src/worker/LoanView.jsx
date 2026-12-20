@@ -11,8 +11,8 @@ import ProgressChart from './ProgressChart'
 const RECENT = 10
 const STATUS = {
   announced: ['Tomorrow', ''], paid: ['Paid by AutoPay', 'good'], paid_by_worker: ['Paid by you', 'good'],
-  nothing_due: ['₹0 this week', ''], skipped: ['Skipped', ''], waiting: ['Waiting for you', 'bad'],
-  missed: ['Missed', 'bad'], failed: ['Did not go through', 'bad'],
+  nothing_due: ['Nothing due', ''], skipped: ['Skipped', ''], waiting: ['Ready to pay', ''],
+  missed: ['Not received', 'bad'], failed: ['Not completed', 'bad'],
 }
 
 export default function LoanView({ credit, setCredit, run, busy, banker, onNewLoan }) {
@@ -102,7 +102,7 @@ function ThisWeek({ latest, loan, busy, change }) {
     return (
       <Card id="this-week" title="Loan approved">
         <p>
-          There is no fixed EMI. Once a week we look at what you earned and choose an amount you can afford. We tell you a
+          There is no fixed EMI. Once a week we look at what you earned and choose an amount that fits. We tell you a
           day before, and your bank then pays the lender.
         </p>
       </Card>

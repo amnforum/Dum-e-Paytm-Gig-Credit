@@ -206,5 +206,5 @@ if __name__ == "__main__":
         result = run_pipeline(registry.new_version(), QUICK if options.quick else FULL, "Started from the command line")
     print(json.dumps(result["checks"], indent=2, ensure_ascii=False))
     if options.live and result["can_go_live"]:
-        registry.go_live(result["version"])
+        registry.go_live(result["version"], "Command line", "Started with --live")
         print(f"{result['version']} is live")

@@ -4,8 +4,8 @@ import { rupees } from '../api'
 export const WELCOME = {
   mood: 'happy',
   message: {
-    en: 'Hello! Your work is your proof. With your permission I will read who paid you, and find a loan that is safe for you.',
-    hi: 'नमस्ते! आपका काम ही आपका सबूत है। आपकी अनुमति से मैं देखूँगा कि आपको किसने पैसे दिए, और आपके लिए सुरक्षित लोन ढूँढूँगा।',
+    en: 'Hello! Your work is your proof. With your permission I will read who paid you, and find a loan that fits you.',
+    hi: 'नमस्ते! आपका काम ही आपका सबूत है। आपकी अनुमति से मैं देखूँगा कि आपको किसने पैसे दिए, और आपके लिए सही लोन ढूँढूँगा।',
   },
 }
 export const NEW_HERE = {
@@ -18,8 +18,8 @@ export const NEW_HERE = {
 export const KEEP_BUILDING = {
   mood: 'caring',
   message: {
-    en: 'Good start! Your portfolio has begun. I need a little more history before I can offer a safe loan.',
-    hi: 'अच्छी शुरुआत! आपका पोर्टफ़ोलियो बनने लगा है। सुरक्षित लोन के लिए मुझे थोड़ी और हिस्ट्री चाहिए।',
+    en: 'Good start! Your portfolio has begun. I need a little more history to prepare your limit.',
+    hi: 'अच्छी शुरुआत! आपका पोर्टफ़ोलियो बनने लगा है। आपकी लिमिट तैयार करने के लिए मुझे थोड़ी और हिस्ट्री चाहिए।',
   },
 }
 export const THINKING = {
@@ -29,8 +29,8 @@ export const THINKING = {
 export const NO_SAFE_LOAN = {
   mood: 'caring',
   message: {
-    en: 'I cannot offer a safe loan today. A loan now could leave you short of money for daily costs.',
-    hi: 'आज मैं सुरक्षित लोन नहीं दे सकता। अभी लोन लेने से रोज़ के खर्च के लिए पैसे कम पड़ सकते हैं।',
+    en: 'Your limit is not ready yet. Your portfolio is saved, and your work score shows what can raise your limit.',
+    hi: 'आपकी लिमिट अभी तैयार नहीं है। आपका पोर्टफ़ोलियो सेव है, और वर्क स्कोर दिखाता है कि लिमिट कैसे बढ़ सकती है।',
   },
 }
 export const APPROVED = {
@@ -43,8 +43,8 @@ export const APPROVED = {
 export const offerOf = (limit) => ({
   mood: 'happy',
   message: {
-    en: `Good news! You can safely borrow up to ${rupees(limit)}. Try different amounts before you apply.`,
-    hi: `अच्छी खबर! आप ${rupees(limit)} तक सुरक्षित लोन ले सकते हैं। अप्लाई करने से पहले अलग-अलग रकम आज़माइए।`,
+    en: `Good news! You are eligible for up to ${rupees(limit)}. Try different amounts before you apply.`,
+    hi: `अच्छी खबर! आप ${rupees(limit)} तक के लोन के लिए योग्य हैं। अप्लाई करने से पहले अलग-अलग रकम आज़माइए।`,
   },
 })
 
@@ -67,8 +67,8 @@ export const CONNECT_TOUR = [
   {
     target: 'what-you-get',
     message: {
-      en: 'Then you get a work portfolio, and a loan amount that is safe for you. No salary slip is needed.',
-      hi: 'फिर आपको वर्क पोर्टफ़ोलियो मिलता है, और आपके लिए सुरक्षित लोन की रकम। सैलरी स्लिप की ज़रूरत नहीं है।',
+      en: 'Then you get a work portfolio, and a loan amount that fits you. No salary slip is needed.',
+      hi: 'फिर आपको वर्क पोर्टफ़ोलियो मिलता है, और आपके लिए सही लोन की रकम। सैलरी स्लिप की ज़रूरत नहीं है।',
     },
   },
 ]
@@ -83,8 +83,8 @@ export const LIMIT_TOUR = [
   {
     target: 'your-plan',
     message: {
-      en: 'Move the amount. You see how safe each loan is before you apply.',
-      hi: 'रकम बदलिए। अप्लाई करने से पहले दिखता है कि हर लोन कितना सुरक्षित है।',
+      en: 'Move the amount. You see how each loan fits you before you apply.',
+      hi: 'रकम बदलिए। अप्लाई करने से पहले दिखता है कि हर लोन आपके लिए कैसा रहेगा।',
     },
   },
   {
@@ -99,7 +99,7 @@ export const LOAN_TOUR = [
   {
     target: 'monthly-guide',
     message: {
-      en: 'This shows how your next 30 days may look after the loan and your usual costs.',
+      en: 'This shows how your next 30 days may look after the loan and your essential expenses.',
       hi: 'यह दिखाता है कि लोन और आपके खर्च के बाद अगले 30 दिन कैसे रह सकते हैं।',
     },
   },
@@ -113,7 +113,7 @@ export const LOAN_TOUR = [
   {
     target: 'progress',
     message: {
-      en: 'And here is your progress. The blue line is what you still owe.',
+      en: 'And here is your progress. The blue line is what is left to repay.',
       hi: 'और यहाँ आपकी प्रगति है। नीली लाइन बताती है कि कितना लोन बाकी है।',
     },
   },
@@ -125,16 +125,16 @@ const REFUSALS = {
     hi: 'लोन कंपनी से जवाब नहीं मिल रहा। कोई पैसा नहीं कटा। कृपया थोड़ी देर बाद कोशिश करें।',
   },
   lender_policy: {
-    en: 'The lender did not approve this request.',
-    hi: 'लोन कंपनी ने यह लोन मंज़ूर नहीं किया।',
+    en: 'The lender could not approve this request today. Your portfolio stays valid.',
+    hi: 'लोन कंपनी आज यह लोन मंज़ूर नहीं कर पाई। आपका पोर्टफ़ोलियो मान्य है।',
   },
   bank_check_needed: {
     en: 'The lender needs your bank to confirm this statement, because a file can be changed. Nothing was charged.',
     hi: 'लोन कंपनी को आपके बैंक से इस स्टेटमेंट की पुष्टि चाहिए, क्योंकि फ़ाइल बदली जा सकती है। कोई पैसा नहीं कटा।',
   },
   too_large: {
-    en: 'This amount is too high for your slow months.',
-    hi: 'कम कमाई वाले महीनों के लिए यह रकम बहुत ज़्यादा है।',
+    en: 'This amount is above your current limit. Please choose the suggested amount.',
+    hi: 'यह रकम आपकी मौजूदा लिमिट से ज़्यादा है। कृपया सुझाई गई रकम चुनिए।',
   },
 }
 export const refusalOf = (decision) => ({ mood: 'caring', message: REFUSALS[decision] })
@@ -149,12 +149,12 @@ const CARE = {
     hi: 'कुछ समय से काम की कोई कमाई नहीं दिखी। अगर अब पैसे दूसरे खाते में आते हैं, तो कृपया उसे जोड़िए।',
   },
   call: {
-    en: 'Some payments were missed. Our team will call you to find an easier plan. There is no late fee.',
-    hi: 'कुछ पेमेंट छूट गए हैं। हमारी टीम आसान प्लान के लिए आपको कॉल करेगी। कोई लेट फ़ीस नहीं है।',
+    en: 'Some payments are pending. Our team will call you to agree a plan that fits. There is no late fee.',
+    hi: 'कुछ पेमेंट बाकी हैं। हमारी टीम आसान प्लान के लिए आपको कॉल करेगी। कोई लेट फ़ीस नहीं है।',
   },
   lender: {
-    en: 'This loan is long overdue, so the lender will now speak with you. You can still pay here at any time.',
-    hi: 'इस लोन में बहुत देर हो गई है, इसलिए अब लोन कंपनी आपसे बात करेगी। आप यहाँ कभी भी चुका सकते हैं।',
+    en: 'The lender will now contact you about this loan. You can still pay here at any time.',
+    hi: 'अब लोन कंपनी इस लोन के बारे में आपसे बात करेगी। आप यहाँ कभी भी चुका सकते हैं।',
   },
 }
 export const careLine = (step) => CARE[step] && { mood: 'caring', message: CARE[step] }

@@ -4,7 +4,7 @@ import { ReadGraph } from '../shared'
 
 const PARTS = [
   ['Each thin line', 'one possible future of this loan. 100% is all still owed, 0% is fully repaid', 'future'],
-  ['Orange line', 'a future where the loan is not repaid in time', 'less'],
+  ['Orange line', 'a future where the loan stays open past the final date', 'less'],
   ['Black line', 'the middle future. Half do better and half do worse', 'low'],
   ['Flat part', 'weeks when nothing is taken'],
 ]
@@ -63,7 +63,7 @@ export default function SimulationChart({ paths, middle, plannedWeeks }) {
       </figcaption>
       <ReadGraph parts={PARTS}>
         <strong>Right now:</strong> {paths.length - unpaid} of the {paths.length} lines drawn here reach 0%. The more lines
-        reach it, the safer the loan. The result above counts every tested future.
+        reach it, the lower the risk. The result above counts every tested future.
       </ReadGraph>
     </figure>
   )

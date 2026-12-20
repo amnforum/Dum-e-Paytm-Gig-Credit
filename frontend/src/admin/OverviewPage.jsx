@@ -1,12 +1,13 @@
-import { api, rupees } from '../api'
+import { api, percent, rupees } from '../api'
 import { useServerData } from '../hooks'
 import { Card } from '../shared'
 import ApplicationTable from './ApplicationTable'
 
 const REFRESH = 3000
 const TOTALS = [
-  ['workers', 'Gig workers', String], ['open_loans', 'Open loans', String], ['lent', 'Money lent', rupees],
-  ['collected', 'Collected', rupees], ['remaining', 'Left to collect', rupees],
+  ['workers', 'Gig workers', String], ['open_loans', 'Open loans', String], ['lent', 'Disbursed', rupees],
+  ['collected', 'Collected', rupees], ['remaining', 'Outstanding', rupees],
+  ['at_risk', 'Past due 30+ days', (value) => percent(value, 1)],
 ]
 
 export default function OverviewPage() {

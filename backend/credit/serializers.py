@@ -7,9 +7,11 @@ from credit.models import Debit, LoanApplication, PartnerSettings, Worker
 from credit.services import fresh_profile, monthly_guide
 from engine.assistant import explain
 from engine.care import STEPS
+from engine.feedback import Verdict
 from engine.forecast import WEEK
 from engine.lending import CONTRACT, LOAN_DAYS
 from engine.partners import Scenario
+from engine.risk import account_status
 
 LARGEST_FILE = 5_000_000  # Bytes
 LENDER_SEES = ("work_type", "paid_by", "days_of_history", "average_month", "careful_month", "work_score",
@@ -67,6 +69,10 @@ class TextSerializer(serializers.Serializer):
 class PassDaysSerializer(serializers.Serializer):
     scenario = serializers.ChoiceField([item.value for item in Scenario])
     days = serializers.IntegerField(min_value=1, max_value=35)
+
+
+class ReviewSerializer(serializers.Serializer):
+    verdict = serializers.ChoiceField([item.value for item in Verdict])
 
 
 class PartnerSettingsSerializer(serializers.ModelSerializer):
@@ -139,6 +145,7 @@ def summarise_worker(worker: Worker) -> dict:
         "monthly_income": profile and profile.monthly_income,
         "safe_limit": profile and profile.safe_limit,
         "loan": loan and _describe_loan(loan),
+        "account_status": account_status(loan.days_past_due) if loan and loan.remaining else None,
     }
 
 

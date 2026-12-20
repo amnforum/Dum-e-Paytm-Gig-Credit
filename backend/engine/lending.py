@@ -23,7 +23,7 @@ NOTICE_DAY, DEBIT_DAY = 5, 6  # Days of each loan week, counted from 0
 FULL_HISTORY = 90  # Days of payments needed before the whole safe limit is offered
 SHORTEST_HISTORY = 45  # Days of payments needed before any loan is offered
 STARTER_LIMIT = 5_000
-EXAMPLE_WEEKS = {"Slow week": 0.5, "Usual week": 1, "Good week": 2}
+EXAMPLE_WEEKS = {"Lower-income week": 0.5, "Usual week": 1, "Higher-income week": 2}
 
 # Tuned on separate workers, never on the workers used in the proof test.
 EARLY_PACE = 2.0  # Collect ahead of plan in good weeks, to leave room for bad months.
@@ -233,6 +233,18 @@ class LoanDesigner:
         tight_days = (result["short_days"].mean() - self._usual_short_days) * MONTH / self.futures.shape[1]
         return LoanDesign(ai, float(repaid.mean()), float(np.median(days)), float(tight_days),
                           1 - paid / due, float(np.median(paid[:, MONTH - 1])), self.pass_mark)
+
+    def unpaid_from_today(self, choose, due, remaining, days, pattern, living_cost, most) -> np.ndarray:
+        """Play a running loan on from today. Returns the money still owed at the end of each possible future."""
+        days_left = LOAN_DAYS + self.contract.extra_days - days
+        if days_left <= 0:
+            return np.full(len(self.futures), float(remaining))
+
+        def decide(day, income, balance, left):
+            return choose(income, balance, due, left, LOAN_DAYS - days - day, pattern, self._lows[:, day // WEEK],
+                          living_cost, most)
+        result = simulate_loan(self.futures[:, :days_left], remaining, self.budget, self.balance, decide)
+        return remaining - result["paid_by_day"][:, -1]
 
     def safe_limit(self, step: int = 500) -> int:
         """Largest loan that still passes the test.

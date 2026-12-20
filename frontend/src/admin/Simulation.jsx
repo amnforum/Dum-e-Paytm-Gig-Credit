@@ -11,7 +11,7 @@ const LARGEST = 75000
 const STEP = 500
 const PLANNED_WEEKS = 26
 
-/** Creates one person's AI for an amount and plays the loan in every possible future. */
+/** Creates one borrower's AI for an amount and plays the loan in every possible future. */
 export default function Simulation({ worker }) {
   const { run, busy, error } = useAction()
   const [amount, setAmount] = useState(worker.loan?.amount ?? (worker.profile.safe_limit || SMALLEST))
@@ -23,7 +23,7 @@ export default function Simulation({ worker }) {
   }
 
   return (
-    <Card title="Run this person's simulation">
+    <Card title="Loan simulation">
       <form className="simulation-form" onSubmit={start}>
         <Field label="Loan amount (₹)" type="number" min={SMALLEST} max={LARGEST} step={STEP} required
           value={amount} onChange={(event) => setAmount(event.target.value)} />
@@ -34,19 +34,19 @@ export default function Simulation({ worker }) {
       {result && (
         <>
           <div className="scores">
-            <div><span>Result</span><strong className={result.is_safe ? 'good' : 'bad'}>{result.is_safe ? 'Safe' : 'Not safe'}</strong></div>
+            <div><span>Result</span><strong className={result.is_safe ? 'good' : 'bad'}>{result.is_safe ? 'Within policy' : 'Above policy'}</strong></div>
             <div><span>Futures repaid (need {percent(result.pass_mark, 1)})</span><strong>{percent(result.repay_chance, 1)}</strong></div>
-            <div><span>Extra tight days a month (max 1)</span><strong>{result.tight_days.toFixed(1)}</strong></div>
+            <div><span>Low-balance days added a month (max 1)</span><strong>{result.tight_days.toFixed(1)}</strong></div>
             <div><span>Usually repaid in</span><strong>{result.weeks ? `${result.weeks} weeks` : 'Not repaid'}</strong></div>
           </div>
           <div className="halves">
             <div>
-              <h3>Loan left to repay</h3>
+              <h3>Outstanding over time</h3>
               <SimulationChart paths={result.owed_paths} middle={result.owed_middle} plannedWeeks={PLANNED_WEEKS} />
               <p className="hint">Showing {result.owed_paths.length} of {result.futures} tested futures.</p>
             </div>
             <div>
-              <h3>This person's own AI</h3>
+              <h3>This borrower's own AI</h3>
               <NetworkDrawing network={result.network} />
             </div>
           </div>

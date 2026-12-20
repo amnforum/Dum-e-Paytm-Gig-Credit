@@ -226,7 +226,7 @@ td.text { min-width: 260px; white-space: normal; }
 .side-menu a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 8px; color: var(--ink); font-weight: 500; }
 .side-menu a:hover { background: var(--white); }
 .side-menu .active { background: var(--pale-blue); color: var(--navy); font-weight: 600; }
-.totals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.totals { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
 .totals span { color: var(--muted); font-size: 14px; }
 .totals strong { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
 .controls { display: flex; flex-wrap: wrap; gap: 16px 40px; }
@@ -271,6 +271,13 @@ select { min-height: 38px; max-width: 100%; padding: 0 10px; border: 1px solid #
 .judged li { display: flex; gap: 10px; }
 .judged svg { flex-shrink: 0; margin-top: 2px; }
 .judged .hint { display: block; }
+td .choices { flex-wrap: nowrap; width: max-content; }
+.notice { padding: 10px 14px; border-radius: 8px; background: var(--pale-blue); }
+.cycle { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 12px 0; text-align: center; }
+.cycle li { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; font-size: 14px; }
+.cycle li:not(:last-child)::after { content: ''; position: absolute; top: 15px; left: calc(50% + 22px); width: calc(100% - 32px); border-top: 2px solid var(--line); }
+.cycle li > span:last-child { color: var(--muted); font-size: 13px; }
+.cycle .done .step-icon { background: #e3f5ea; color: var(--good); }
 tr.chosen > * { background: var(--pale-blue); }
 code { font-size: 13px; }
 .dataset-charts { margin-top: 24px; gap: 40px; }
@@ -317,6 +324,8 @@ figcaption { display: flex; flex-wrap: wrap; gap: 6px 16px; min-height: 48px; ma
   .hero h1 { font-size: 32px; }
   .login h1 { font-size: 28px; }
   .thirds, .halves { grid-template-columns: minmax(0, 1fr); }
+  .cycle { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cycle li::after { display: none; }
   .shortcuts { grid-template-columns: repeat(3, 1fr); }
   .work-types { grid-template-columns: repeat(2, 1fr); }
   .card { padding: 18px; }

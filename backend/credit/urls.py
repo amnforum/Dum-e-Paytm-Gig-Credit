@@ -23,6 +23,9 @@ urlpatterns = [
     path("admin/workers/<int:worker_id>", views.WorkerDetailView.as_view()),
     path("admin/workers/<int:worker_id>/days", views.WorkerDaysView.as_view()),
     path("admin/workers/<int:worker_id>/simulation", views.WorkerSimulationView.as_view()),
+    path("admin/workers/<int:worker_id>/risk", views.WorkerRiskView.as_view()),
+    path("admin/feedback", views.FeedbackView.as_view()),
+    path("admin/decisions/<int:debit_id>/review", views.ReviewView.as_view()),
     path("admin/partners", views.PartnerSettingsView.as_view()),
     path("admin/proof", views.ProofView.as_view()),
 ]

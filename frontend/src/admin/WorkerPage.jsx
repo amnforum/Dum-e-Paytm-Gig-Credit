@@ -7,14 +7,25 @@ import { Card, ErrorMessage, Row, Table } from '../shared'
 import ApplicationTable from './ApplicationTable'
 import IncomeChart from '../IncomeChart'
 import NetworkDrawing from './NetworkDrawing'
+import RiskCard from './RiskCard'
 import Simulation from './Simulation'
 
 const REFRESH = 3000
 const RECENT = 10
 const WEEKS = [
-  ['normal', 7, 'Usual week'], ['good_week', 7, 'Good week'], ['bad_week', 7, 'Slow week'],
-  ['income_stops', 7, 'No income'], ['empty_account', 7, 'Account emptied before debit'], ['normal', 28, 'Skip 4 weeks'],
+  ['normal', 7, 'Usual week'], ['good_week', 7, 'Higher-income week'], ['bad_week', 7, 'Lower-income week'],
+  ['income_stops', 7, 'Income pause'], ['empty_account', 7, 'Low balance on debit day'], ['normal', 28, 'Skip 4 weeks'],
 ]
+const STATUSES = {
+  announced: 'Announced', paid: 'Paid', paid_by_worker: 'Paid by borrower', nothing_due: 'Nothing due', skipped: 'Skipped',
+  waiting: 'Awaiting payment', missed: 'Not received', failed: 'Returned',
+}
+const REASONS = {
+  steady: 'Usual week', good_week: 'Higher income', bad_week: 'Lower income', careful_month: 'Lower forecast',
+  living_money_first: 'Expenses protected', no_income: 'Income pause', low_balance: 'Insufficient balance',
+  bank_failed: 'Bank unavailable', autopay_off: 'AutoPay off', skipped: 'Free skip used', missed: 'Not received',
+  paid_by_you: 'Paid by borrower', loan_closed: 'Loan closed',
+}
 
 export default function WorkerPage() {
   const { workerId } = useParams()
@@ -39,7 +50,7 @@ export default function WorkerPage() {
 
       <Card className="controls">
         <div className="control">
-          <span>Let time pass, to show what happens</span>
+          <span>Scenario testing: move the account forward</span>
           <div className="buttons">
             {WEEKS.map(([scenario, days, label]) => (
               <button
@@ -53,11 +64,13 @@ export default function WorkerPage() {
         </div>
         {loan?.remaining > 0 && (
           <div className="control">
-            <span>Help needed now</span>
+            <span>Account care</span>
             <strong className={loan.care_step === 'on_track' ? 'good' : 'bad'}>{loan.care}</strong>
           </div>
         )}
       </Card>
+
+      {profile && <RiskCard workerId={workerId} version={`${loan?.days}-${loan?.remaining}-${loan?.care_step}`} />}
 
       <div className="two-columns">
         <Card title="Work portfolio">
@@ -77,17 +90,17 @@ export default function WorkerPage() {
 
       {debits.length > 0 && (
         <Card title="Weekly AutoPay decisions">
-          <Table head={['Week', 'Debit date', 'Income', 'Amount', 'Result', 'Low month', 'Left', 'Reason']}>
+          <Table head={['Week', 'Debit date', 'Income', 'Amount', 'Result', 'Low estimate', 'Outstanding', 'Reason']}>
             {debits.slice(-RECENT).reverse().map((debit) => (
               <tr key={debit.id}>
                 <th scope="row">{debit.week}</th>
                 <td>{showDate(debit.date)}</td>
                 <td>{rupees(debit.income)}</td>
                 <td>{rupees(debit.amount)}</td>
-                <td>{debit.status.replaceAll('_', ' ')}</td>
+                <td>{STATUSES[debit.status]}</td>
                 <td>{debit.monthly_low ? rupees(debit.monthly_low) : '–'}</td>
                 <td>{rupees(debit.remaining)}</td>
-                <td>{debit.reason.replaceAll('_', ' ')}</td>
+                <td>{REASONS[debit.reason]}</td>
               </tr>
             ))}
           </Table>
@@ -100,7 +113,7 @@ export default function WorkerPage() {
 
 function LatestDecision({ worker }) {
   const { profile, debits } = worker
-  // A week with a real amount explains more than a week with no income.
+  // A week with a real amount explains more than a week of ₹0.
   const latest = debits.findLast((debit) => debit.thinking) ?? debits.findLast((debit) => debit.monthly_low)
   if (latest) {
     const share = latest.income ? latest.amount / latest.income : 0
@@ -113,7 +126,7 @@ function LatestDecision({ worker }) {
         <Row label="New income since last debit" value={rupees(latest.income)} />
         <Row label="Amount chosen" value={`${rupees(latest.amount)} (${percent(share, 1)})`} />
         <Row label="Low estimate, next 30 days" value={rupees(latest.monthly_low)} />
-        <Row label="Living cost, 30 days" value={rupees(profile.monthly_living_cost)} />
+        <Row label="Essential expenses, 30 days" value={rupees(profile.monthly_living_cost)} />
         <Row label="Bank balance" value={rupees(worker.balance)} />
         {latest.thinking && <Row label="Time to decide" value={`${latest.thinking.milliseconds.toFixed(2)} ms`} />}
       </>
@@ -122,10 +135,10 @@ function LatestDecision({ worker }) {
   if (!profile) return <p className="hint">Decisions will show here.</p>
   return (
     <>
-      <Row label="Safe limit" value={profile.safe_limit ? rupees(profile.safe_limit) : 'No safe loan'} />
+      <Row label="Eligible limit" value={profile.safe_limit ? rupees(profile.safe_limit) : 'Not eligible yet'} />
       <Row label="Possible futures tested" value="400" />
       <Row label="At this limit, repaid in" value={profile.safe_limit ? percent(profile.repay_chance, 1) : '–'} />
-      <Row label="Living cost, 30 days" value={rupees(profile.monthly_living_cost)} />
+      <Row label="Essential expenses, 30 days" value={rupees(profile.monthly_living_cost)} />
       <Row label="Other loans, 30 days" value={rupees(profile.lender_sees.other_loans_a_month)} />
     </>
   )

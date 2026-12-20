@@ -8,6 +8,7 @@ import WorkerPage from './admin/WorkerPage'
 import WorkersPage from './admin/WorkersPage'
 import { api } from './api'
 import DatasetsPage from './studio/DatasetsPage'
+import EvaluationPage from './studio/EvaluationPage'
 import PipelinePage from './studio/PipelinePage'
 import StudioPage from './studio/StudioPage'
 import TryPage from './studio/TryPage'
@@ -55,6 +56,7 @@ export default function App() {
           <Route index element={<Navigate to="pipeline" replace />} />
           <Route path="pipeline" element={<PipelinePage />} />
           <Route path="datasets" element={<DatasetsPage />} />
+          <Route path="evaluation" element={<EvaluationPage />} />
           <Route path="versions" element={<VersionsPage />} />
           <Route path="try" element={<TryPage />} />
         </Route>

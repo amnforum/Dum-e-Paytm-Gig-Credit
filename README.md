@@ -1,12 +1,78 @@
 # Paytm Gig Credit
 
-Credit for delivery partners, home-service workers, freelancers and creators, without a salary slip or a fixed EMI. The worker's payment history becomes a work portfolio. Each loan is run by a small AI made for that one person: once a week it chooses a safe UPI AutoPay amount, and the bank pays the lender directly.
+**Today a loan is a paper contract. Ours is a small AI, made for one person.**
 
-Built for the Paytm Build for India AI Hackathon, Theme 7. This is an independent prototype, not a Paytm product. The dummy people, bank and lender are simulated. The AI is trained on generated histories that are matched to published Indian figures, because no public dataset of real daily gig income exists.
+Riders, home-service workers, freelancers and creators earn every week but have no salary slip. We turn their UPI history into proof of income. Then an AI builds a tiny neural network for each loan. Once a week it picks an amount the person can afford, and ₹0 is a valid answer.
 
-## Set it up once
+![Sahana's loan page: this week's amount, what is left to repay, and the next 30 days](docs/images/worker.png)
 
-You need Python 3.11 and Node 20. Run these from this folder in PowerShell:
+> Built for the Paytm Build for India AI Hackathon, Theme 7. An independent prototype, not a Paytm product. The people, bank and lender are simulated, and the AI is trained on generated histories matched to published Indian figures.
+
+## Results
+
+Same 1,000 generated workers, same loans. The AI never saw these people in training.
+
+![Neural Loan collects 93.0% on time against 86.2% for a fixed EMI. No debits bounce, against 49.0%](docs/images/results.svg)
+
+## The new idea: an AI that writes another AI
+
+```mermaid
+flowchart LR
+  A[UPI history] --> B[Income model<br/>150 decision trees]
+  B --> C[Maker network<br/>trained on 15 lakh practice loans]
+  C -->|writes 73 numbers| D[This person's own AI]
+  D --> E[Safety layer<br/>cannot be broken]
+  E --> F{Test in 400<br/>possible futures}
+  F -->|Passes| G[Weekly AutoPay amount]
+  F -->|Fails| H[Simple rule or a smaller loan]
+```
+
+| Part | What it does | Research behind it |
+|---|---|---|
+| **Maker network** | Writes a new 73-number neural network for each loan, with no training at that moment | [Hypernetworks](https://arxiv.org/pdf/2602.02137), used for data centres |
+| **Practice loans** | Learns from how about 15 lakh practice loans ended, not from past approvals | [Deep hedging](https://arxiv.org/html/2410.22568v1), from trading desks |
+| **Safety layer** | Never more than 30% of new income, whatever the AI learned | [HardNet](https://arxiv.org/abs/2410.10807) |
+| **400 futures** | Must repay in 96.5% of them before the loan is offered | Inspired by [conformal policy control](https://arxiv.org/html/2603.02196) |
+
+We found no product or paper that joins these four for a loan. The language model only explains decisions. It never chooses an amount.
+
+![Left: one loan in 120 of its 400 futures. Right: the small neural network made for this borrower](docs/images/simulation.png)
+
+**How to read it.** Left: each line is one possible future. Blue ones reach zero, orange ones are not repaid. Right: this borrower's own AI. Seven facts go in and one weekly share comes out. Blue pushes the share up, orange pushes it down.
+
+## People stay in charge
+
+```mermaid
+flowchart LR
+  A[Train] --> B[Test on 1,000 new people] --> C[A person signs off] --> D[Live] --> E[People review decisions] --> F[Feedback] --> A
+```
+
+Reviewers mark weekly amounts as too low, right or too high. After five reviews, that changes how the next AI is trained. "Too high" makes it gentler. It must then pass the same test and get a signature.
+
+We ran the whole loop once with five trial reviews (three "too high", two "right"):
+
+| Same 1,000 test people | v1, live | v3, trained with the feedback |
+|---|---|---|
+| Low-balance days added | 6.05 | **5.93** |
+| Collected on time | 93.0% | 92.9% |
+| Safe loans repaid | 95.5% | 95.6% |
+| Checks passed | 5 of 5 | 6 of 6, waiting for a signature |
+
+A small step in the right direction, on purpose: one round can move the setting by 30% at most.
+
+![When reviewers say too high, the next AI adds fewer low-balance days. Our limit gives fewer loans, but more of them are repaid](docs/images/feedback.svg)
+
+<details>
+<summary>More pictures: evaluation page and risk assessment</summary>
+
+![Evaluation page with the full cycle and live results](docs/images/evaluation.png)
+![Risk assessment with grade, probability of default and risk factors](docs/images/risk.png)
+
+</details>
+
+## Try it yourself
+
+You need Python 3.11 and Node 20. Run these in PowerShell, from this folder:
 
 ```powershell
 py -3.11 -m venv .venv
@@ -15,76 +81,48 @@ npm install --prefix frontend
 npm run build --prefix frontend
 .venv\Scripts\python backend\manage.py migrate
 .venv\Scripts\python backend\manage.py setup_demo
-```
-
-## Start it
-
-```powershell
 .venv\Scripts\python backend\manage.py runserver
 ```
 
-The Model Studio is a second server. Start it in a second terminal. The portal works without it.
+Dummy accounts, for your own computer only. The password for all three is `Kamai@2026`.
+
+| Who | Mobile | Open | Try this |
+|---|---|---|---|
+| Rahul, rides for Uber and Rapido | 9000000001 | http://localhost:8000 | Agree, move the amount above the limit, then apply |
+| Sahana, influencer with a running loan | 9000000002 | http://localhost:8000 | See why most weeks are ₹0 |
+| Admin | 9000000000 | http://127.0.0.1:8000/admin | Open Rahul and press Run simulation |
+
+The two addresses let you stay signed in as a worker and as the admin together.
+
+For the Model Studio (training, versions, evaluation), start a second terminal. Then open it from the admin's side menu.
 
 ```powershell
 .venv\Scripts\python backend\studio
 ```
 
-| Open | Who | Address |
-|---|---|---|
-| Worker portal | Rahul (Uber and Rapido), Sahana (influencer), or a new sign-up | http://localhost:8000 |
-| Admin portal | Dummy admin | http://127.0.0.1:8000/admin |
-| Model Studio | Dummy admin, in the side menu | http://localhost:8000/admin/studio |
-| Model Studio API | Anyone can read the documentation. Calls need the admin's sign-in | http://localhost:8001/docs |
-| Database tables | Dummy admin | http://127.0.0.1:8000/database/ |
+Run `setup_demo` again to reset the accounts. An OpenAI key is optional: copy `.env.example` to `.env`.
 
-The two addresses are the same server. Using one for the worker and one for the admin lets you stay signed in to both in one browser.
+## Stack
 
-The dummy mobile numbers and their shared password are at the top of `backend/credit/management/commands/setup_demo.py`. Run `setup_demo` again to reset Rahul, Sahana and the admin. Add `--all` to also delete accounts made on the sign-up page.
-
-After a new frontend build, reload the page in the browser.
-
-OpenAI is optional. To use it, copy `.env.example` to `.env` and add your key.
-
-## Where things are
-
-| Place | Job |
+| Part | Built with |
 |---|---|
-| `backend/engine/` | The AI and lending rules, in plain Python with no Django |
-| `backend/engine/forecast.py` | Our trained income model and the search for similar workers |
-| `backend/engine/neural_loan.py` | The Neural Loan: creates each person's own AI and lets it decide |
-| `backend/engine/lending.py` | Agreed limits, safe limit, and the test every AI must pass |
-| `backend/engine/statement.py` | Reads bank and UPI statements, and finds who paid for work |
-| `backend/engine/portfolio.py` | The work score and the signed portfolio a lender sees |
-| `backend/engine/care.py` | What to do when a weekly payment does not go through |
-| `backend/engine/settings.py` | Every setting of a training run, with its limits. The form in the Model Studio is made from it |
-| `backend/engine/datasets.py` | The six datasets and their checks |
-| `backend/engine/pipeline.py` | The seven training steps, and the checks before a version can go live |
-| `backend/engine/registry.py` | The saved versions, and which one is live |
-| `backend/engine/train.py` | Trains the loan model, with JAX |
-| `backend/engine/workers.py` | Generated work histories, checked against published Indian figures |
-| `backend/engine/partners.py` | Simulated bank and lender |
-| `backend/engine/proof.py` | Compares the Neural Loan with a fixed EMI, a fixed share and a simple rule |
-| `backend/studio/` | The Model Studio API, with FastAPI |
-| `backend/credit/models.py` | SQL tables |
-| `backend/credit/services.py` | The loan journey, from income check to last repayment |
-| `backend/credit/views.py` | API for both portals |
-| `frontend/src/worker/` | Worker portal pages |
-| `frontend/src/admin/` | Admin portal pages, with the simulation for each person |
-| `frontend/src/studio/` | Model Studio pages |
-| `frontend/src/banker/` | The virtual banker: face, voice, words and walkthrough |
-
-## Check it
+| Neural Loan | JAX for training, plain NumPy when live |
+| Income model | scikit-learn |
+| Training and versions | FastAPI Model Studio |
+| Portal | Django, SQL, React |
+| Signed work portfolio | Ed25519 signature, so nobody can change it |
 
 ```powershell
 .venv\Scripts\python backend\manage.py test credit
 ```
 
-## Train the models
+To train from the command line, run `..\.venv\Scripts\python -m engine.pipeline` inside `backend`. Add `--quick` for a short run.
 
-Use the Model Studio, or run this inside `backend`. A full run takes about 10 minutes on this laptop, and `--quick` about 2.
+## Honest limits
 
-```powershell
-..\.venv\Scripts\python -m engine.pipeline
-```
+- The histories are generated, because we found no public dataset of real daily gig income in India. A pilot must repeat the test on real data.
+- The gain over our own simple rule is small: 93.0% against 90.6% collected on time.
+- About half of the test people get no loan. That is the price of aiming for 95% of loans repaid.
+- Anyone can cancel AutoPay. No AI can force a repayment.
 
-Each run makes a new version in `backend/engine/data/versions/`. Add `--live` to use it in the portal if it passes every check.
+More detail: [ARCHITECTURE.md](ARCHITECTURE.md) has the flows, datasets, checks, full results, file list and a 3-minute demo.
