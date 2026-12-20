@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView, exception_handler
 
-from credit import serializers, services
+from credit import demo, serializers, services
 from credit.models import Debit, Loan, LoanApplication, PartnerSettings, Worker
 from engine import registry
 
@@ -75,6 +75,18 @@ class SignUpView(LoginView):
         worker = services.create_worker(**_read(serializers.NewWorkerSerializer, request))
         login(request, worker.user)
         return Response({"user": serializers.describe_user(worker.user)}, status=201)
+
+
+class DemoView(LoginView):
+    """Sign in as a dummy person or the demo admin, without a password."""
+
+    def post(self, request):
+        try:
+            user = demo.open_demo(_read(serializers.DemoSerializer, request)["role"], request.user)
+        except demo.DemoError as error:
+            raise ValidationError(str(error)) from error
+        login(request, user)
+        return Response({"user": serializers.describe_user(user)})
 
 
 class LogoutView(APIView):
@@ -177,18 +189,25 @@ class WorkerQuestionView(WorkerAction):
 # Admin portal
 
 class AdminView(APIView):
+    """Every query starts from the workers this admin may see."""
+
     permission_classes = [IsAdminUser]
+
+    def workers(self):
+        return Worker.objects.visible_to(self.request.user).select_related("user", "income_profile")
 
 
 class OverviewView(AdminView):
     def get(self, request):
-        totals = Loan.objects.aggregate(lent=Sum("amount"), collected=Sum(F("due") - F("remaining")),
-                                        remaining=Sum("remaining"))
-        overdue = sum(loan.remaining for loan in Loan.objects.filter(remaining__gt=0) if loan.days_past_due > 30)
-        applications = LoanApplication.objects.select_related("worker__user")[:RECENT_APPLICATIONS]
+        workers = self.workers()
+        loans = Loan.objects.filter(worker__in=workers)
+        totals = loans.aggregate(lent=Sum("amount"), collected=Sum(F("due") - F("remaining")),
+                                 remaining=Sum("remaining"))
+        overdue = sum(loan.remaining for loan in loans.filter(remaining__gt=0) if loan.days_past_due > 30)
+        applications = LoanApplication.objects.filter(worker__in=workers).select_related("worker__user")[:RECENT_APPLICATIONS]
         return Response({
-            "workers": Worker.objects.count(),
-            "open_loans": Loan.objects.filter(remaining__gt=0).count(),
+            "workers": workers.count(),
+            "open_loans": loans.filter(remaining__gt=0).count(),
             "at_risk": overdue / totals["remaining"] if totals["remaining"] else 0,
             **{name: total or 0 for name, total in totals.items()},
             "applications": serializers.ApplicationSerializer(applications, many=True).data,
@@ -197,8 +216,7 @@ class OverviewView(AdminView):
 
 class WorkerListView(AdminView):
     def get(self, request):
-        workers = Worker.objects.select_related("user", "income_profile").order_by("id")
-        return Response([serializers.summarise_worker(worker) for worker in workers])
+        return Response([serializers.summarise_worker(worker) for worker in self.workers().order_by("id")])
 
 
 class WorkerDetailView(AdminView):
@@ -206,7 +224,7 @@ class WorkerDetailView(AdminView):
         return self.show(worker_id)
 
     def find(self, worker_id):
-        return get_object_or_404(Worker.objects.select_related("user", "income_profile"), pk=worker_id)
+        return get_object_or_404(self.workers(), pk=worker_id)
 
     def show(self, worker_id):
         return Response(serializers.describe_worker_for_admin(self.find(worker_id)))
@@ -243,24 +261,26 @@ class WorkerRiskView(WorkerDetailView):
 
 class FeedbackView(AdminView):
     def get(self, request):
-        return Response(services.feedback())
+        return Response(services.feedback(self.workers()))
 
 
 class ReviewView(AdminView):
     """A person says if one weekly decision was right. It never changes the payment."""
 
     def put(self, request, debit_id):
-        debit = get_object_or_404(Debit.objects.exclude(status__in=(Debit.Status.ANNOUNCED, Debit.Status.WAITING)), pk=debit_id)
+        debit = get_object_or_404(
+            Debit.objects.filter(loan__worker__in=self.workers()).exclude(
+                status__in=(Debit.Status.ANNOUNCED, Debit.Status.WAITING)), pk=debit_id)
         services.review_decision(debit, _read(serializers.ReviewSerializer, request)["verdict"], request.user)
-        return Response(services.feedback())
+        return Response(services.feedback(self.workers()))
 
 
 class PartnerSettingsView(AdminView):
     def get(self, request):
-        return Response(serializers.PartnerSettingsSerializer(PartnerSettings.current()).data)
+        return Response(serializers.PartnerSettingsSerializer(PartnerSettings.current(request.user)).data)
 
     def put(self, request):
-        serializer = serializers.PartnerSettingsSerializer(PartnerSettings.current(), data=request.data)
+        serializer = serializers.PartnerSettingsSerializer(PartnerSettings.current(request.user), data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)

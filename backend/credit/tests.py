@@ -13,9 +13,9 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, SimpleTestCase, TestCase
 from fastapi.testclient import TestClient
 
-from credit import services
+from credit import demo, services
 from credit.management.commands.setup_demo import PASSWORD
-from credit.models import Loan
+from credit.models import DEMO, Loan, Worker
 from engine import registry
 from engine.assistant import Assistant
 from engine.care import next_step
@@ -306,3 +306,31 @@ class LoanJourney(TestCase):
             self.assertEqual(self.admin.get(f"/api/admin/{path}").status_code, 200)
         self.assertEqual(self.phone.get(f"/api/admin/workers/{self.worker.id}/risk").status_code, 403)
         self.assertEqual(Client().get("/api/worker").status_code, 403)
+
+    def test_every_demo_visitor_has_private_copies(self):
+        services.create_worker("Rahul Kumar", demo.RAHUL, None, "Pune")
+        sahana = services.create_worker("Sahana Rao", demo.SAHANA, None, "Pune")
+        services.add_history(sahana, dummy_history("Delivery and rides", RIDER, TODAY), "Paytm", bank_confirmed=True)
+        services.check_income(sahana)
+        services.apply_for_loan(sahana, 8_000)
+        first, second = Client(), Client()
+        for visitor in (first, second):
+            answer = self.send(visitor, "session/demo", role="admin").json()["user"]
+            self.assertEqual((answer["is_admin"], answer["demo_role"]), (True, "admin"))
+        people = first.get("/api/admin/workers").json()
+        self.assertEqual([person["name"] for person in people], ["Rahul Kumar", "Sahana Rao"])
+        self.assertEqual(first.get("/api/admin/overview").json()["open_loans"], 1, "the running loan is copied too")
+        copy = people[1]["id"]
+        for hidden in (self.worker.id, sahana.id, second.get("/api/admin/workers").json()[1]["id"]):
+            self.assertEqual(first.get(f"/api/admin/workers/{hidden}").status_code, 404, "real people stay private")
+        self.send(first, f"admin/workers/{copy}/days", scenario="normal", days=7)
+        self.assertEqual(sahana.loans.get().days, 0, "the original does not change")
+        first.put("/api/admin/partners", {"lender_mode": "offline", "bank_works": False}, content_type="application/json")
+        self.assertTrue(second.get("/api/admin/partners").json()["bank_works"])
+        self.assertNotIn(copy, [person["id"] for person in self.admin.get("/api/admin/workers").json()])
+        self.assertEqual(self.send(first, "session/demo", role="sahana").json()["user"]["name"], "Sahana Rao")
+        self.assertEqual(first.get("/api/worker").json()["loan"]["days"], 7, "switching role keeps the same copies")
+        self.assertEqual(first.get("/api/admin/workers").status_code, 403)
+        services.get_user_model().objects.filter(username__startswith=DEMO).update(date_joined="2020-01-01T00:00Z")
+        self.send(Client(), "session/demo", role="rahul")
+        self.assertEqual(Worker.objects.filter(user__username__startswith=DEMO).count(), 2, "old copies are deleted")

@@ -1,0 +1,7 @@
+[Unit]
+Description=Install the newest Gig Credit version from GitHub
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c "cp /opt/gig-credit/deploy/update.sh /run/gig-credit-update.sh && exec bash /run/gig-credit-update.sh"

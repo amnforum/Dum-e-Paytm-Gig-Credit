@@ -5,6 +5,7 @@ from credit import views
 urlpatterns = [
     path("session", views.SessionView.as_view()),
     path("session/login", views.LoginView.as_view()),
+    path("session/demo", views.DemoView.as_view()),
     path("session/signup", views.SignUpView.as_view()),
     path("session/logout", views.LogoutView.as_view()),
 

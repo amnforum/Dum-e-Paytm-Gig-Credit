@@ -1,0 +1,23 @@
+# Caddy gets and renews the HTTPS certificate by itself.
+{$PORTAL_HOST} {
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	request_body {
+		max_size 10MB
+	}
+
+	# The raw database page stays closed on the internet.
+	@database path /database /database/*
+	respond @database 404
+
+	handle_path /static/* {
+		root * /opt/gig-credit/frontend/dist
+		file_server
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8000
+	}
+}

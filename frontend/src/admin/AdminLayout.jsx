@@ -1,17 +1,20 @@
 import { ChartNoAxesCombined, FlaskConical, Handshake, LayoutDashboard, UsersRound } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { DemoBar } from '../demo'
 import { Header } from '../shared'
 
 const PAGES = [
   ['/admin', LayoutDashboard, 'Overview'], ['/admin/workers', UsersRound, 'Gig workers'],
   ['/admin/partners', Handshake, 'Partners'], ['/admin/proof', ChartNoAxesCombined, 'Proof test'],
-  ['/admin/studio', FlaskConical, 'Model Studio'],
 ]
+// The Model Studio trains models, so it runs only on your own computer.
+if (['localhost', '127.0.0.1'].includes(window.location.hostname)) PAGES.push(['/admin/studio', FlaskConical, 'Model Studio'])
 
-export default function AdminLayout({ user, onLogout }) {
+export default function AdminLayout({ user, onLogout, demo }) {
   return (
     <>
       <Header user={user} onLogout={onLogout} home="/admin"><span className="portal-name">Gig Credit Admin</span></Header>
+      <DemoBar user={user} demo={demo} />
       <div className="admin">
         <nav className="side-menu">
           {PAGES.map(([path, Icon, name]) => (

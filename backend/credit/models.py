@@ -13,6 +13,22 @@ from engine.lending import CONTRACT, LOAN_DAYS, choose_debit
 from engine.neural_loan import NeuralLoan
 from engine.partners import LenderMode
 
+DEMO = "demo-"  # Usernames of demo copies: demo-<visitor>-<role>. Real accounts use a mobile number.
+
+
+def demo_space(username: str) -> str:
+    """Which visitor a demo account belongs to. Empty for a real account."""
+    return username.split("-")[1] if username.startswith(DEMO) else ""
+
+
+class WorkerQuerySet(models.QuerySet):
+    def visible_to(self, admin):
+        """A demo admin sees only their own demo people, never a real account."""
+        space = demo_space(admin.get_username())
+        if space:
+            return self.filter(user__username__startswith=f"{DEMO}{space}-")
+        return self.exclude(user__username__startswith=DEMO)
+
 
 class Worker(models.Model):
     """A gig worker, such as a rider, freelancer or creator, with a login."""
@@ -20,6 +36,8 @@ class Worker(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="worker")
     city = models.CharField(max_length=60)
     balance = models.FloatField(default=0, help_text="Money in the bank account")
+
+    objects = WorkerQuerySet.as_manager()
 
     def __str__(self):
         return self.user.get_full_name()
@@ -200,12 +218,13 @@ class Review(models.Model):
 
 
 class PartnerSettings(models.Model):
-    """How the simulated lender and bank behave. There is only one row."""
+    """How the simulated lender and bank behave. One row for the portal, and one for each demo visitor."""
 
+    space = models.CharField(max_length=20, unique=True, default="", blank=True)
     lender_mode = models.CharField(
         max_length=10, choices=[(mode.value, mode.value) for mode in LenderMode], default=LenderMode.AUTOMATIC.value)
     bank_works = models.BooleanField(default=True)
 
     @classmethod
-    def current(cls) -> "PartnerSettings":
-        return cls.objects.get_or_create(pk=1)[0]
+    def current(cls, user) -> "PartnerSettings":
+        return cls.objects.get_or_create(space=demo_space(user.get_username()))[0]

@@ -1,0 +1,17 @@
+[Unit]
+Description=Paytm Gig Credit portal
+After=network.target
+
+[Service]
+User=gigcredit
+WorkingDirectory=/opt/gig-credit/backend
+EnvironmentFile=/etc/gig-credit.env
+Environment=DJANGO_SETTINGS_MODULE=portal.production OMP_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/gig-credit/.venv/bin/gunicorn "django.core.wsgi:get_wsgi_application()" --bind 127.0.0.1:8000 --workers 1 --threads 4 --timeout 120
+Restart=always
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

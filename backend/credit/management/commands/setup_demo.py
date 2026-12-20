@@ -1,14 +1,15 @@
 """Create the dummy accounts. Run: python manage.py setup_demo
 
 Running it again starts both dummy people afresh. Accounts opened on the sign-up page are kept, unless you add --all.
-These logins are only for your own computer.
+The password works only on your own computer. On the public server these accounts have no password: visitors get
+private copies through the demo buttons, and the admin sets one with: python manage.py changepassword 9000000000
 """
 
 from datetime import date
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.db.models import Q
 
@@ -34,15 +35,17 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        if not settings.DEBUG:
-            raise CommandError("Dummy accounts are only for local use")
-        dummy = Q(username__in=[ADMIN_MOBILE, *(mobile for _, mobile, *_ in WORKERS)])
+        password = PASSWORD if settings.DEBUG else None
+        dummy = Q(username__in=[mobile for _, mobile, *_ in WORKERS])
         users = get_user_model().objects
         users.filter(Q(worker__isnull=False) | dummy if options["all"] else dummy).delete()
-        users.create_superuser(ADMIN_MOBILE, password=PASSWORD, first_name="Portal", last_name="Admin")
+        if settings.DEBUG:
+            users.filter(username=ADMIN_MOBILE).delete()
+        if not users.filter(username=ADMIN_MOBILE).exists():
+            users.create_superuser(ADMIN_MOBILE, password=password, first_name="Portal", last_name="Admin")
         PartnerSettings.objects.all().delete()
         for name, mobile, city, work_type, number, amount, days in WORKERS:
-            worker = services.create_worker(name, mobile, PASSWORD, city)
+            worker = services.create_worker(name, mobile, password, city)
             services.add_history(worker, dummy_history(work_type, number, date.today()), "Paytm", bank_confirmed=True)
             if not amount:
                 continue

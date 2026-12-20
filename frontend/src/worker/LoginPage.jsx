@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { DemoChoices } from '../demo'
 import { useAction } from '../hooks'
 import { Card, ErrorMessage, Field } from '../shared'
 
 /** Signing in, or opening an account when `isNew`. */
-export default function LoginPage({ onLogin, isNew }) {
+export default function LoginPage({ onLogin, isNew, demo }) {
   const { run, busy, error } = useAction()
   const [details, setDetails] = useState({ name: '', city: '', mobile: '', password: '' })
   const field = (name) => ({
@@ -25,6 +26,8 @@ export default function LoginPage({ onLogin, isNew }) {
         <p>{isNew
           ? 'New to Paytm? Bring the statement of your bank or any UPI app. Your past work counts from the first day.'
           : 'Gig workers see their portfolio and loan. Admins see every account and how the engine decides.'}</p>
+        <h2>Just looking? Try the demo</h2>
+        <DemoChoices demo={demo} />
       </div>
       <Card>
         <form className="form" onSubmit={send}>
@@ -35,7 +38,7 @@ export default function LoginPage({ onLogin, isNew }) {
           <ErrorMessage>{error}</ErrorMessage>
           <button className="primary" disabled={busy}>{busy ? 'One moment…' : isNew ? 'Open account' : 'Sign In'}</button>
           <Link className="link" to={isNew ? '/login' : '/signup'}>{isNew ? 'I already have an account' : 'I am new here'}</Link>
-          <p className="note">This is a prototype on this computer. Never enter your real Paytm password here.</p>
+          <p className="note">This is a prototype. Never enter your real Paytm password here.</p>
         </form>
       </Card>
     </div>

@@ -1,0 +1,91 @@
+# Every push to main: test and build only what changed, then put it on the `live` branch.
+# The server looks at that branch every minute and installs it. So GitHub never holds a key to the server.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "frontend/**", "deploy/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+
+env:
+  SITE: https://144-24-143-147.sslip.io
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Find what changed since the live version
+        id: changed
+        run: |
+          live=$(git show origin/live:source.txt 2>/dev/null || true)
+          for part in backend frontend; do
+            paths=$part; [ $part = backend ] && paths="backend deploy/requirements.txt"
+            if [ -n "$live" ] && git cat-file -e "$live^{commit}" 2>/dev/null && git diff --quiet "$live" HEAD -- $paths
+            then echo "$part=false"; else echo "$part=true"; fi
+          done | tee -a "$GITHUB_OUTPUT"
+
+      - if: steps.changed.outputs.backend == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "**/requirements.txt"
+      - name: Test the backend
+        if: steps.changed.outputs.backend == 'true'
+        run: |
+          pip install -q -r deploy/requirements.txt -r backend/requirements.txt httpx httpx2
+          cd backend
+          python manage.py makemigrations --check --dry-run
+          python manage.py test
+
+      - if: steps.changed.outputs.frontend == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the frontend
+        if: steps.changed.outputs.frontend == 'true'
+        run: npm ci --prefix frontend && npm run build --prefix frontend
+
+      - name: Put it on the live branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse -q --verify origin/live >/dev/null
+          then git worktree add -q ../live origin/live
+          else git worktree add -q --detach ../live && git -C ../live checkout -q --orphan live && git -C ../live rm -rfq .
+          fi
+          rm -rf ../live/backend ../live/deploy
+          git archive HEAD backend deploy | tar -x -C ../live
+          rm -rf ../live/backend/studio
+          if [ "${{ steps.changed.outputs.frontend }}" = true ]; then
+            rm -rf ../live/frontend && mkdir -p ../live/frontend && cp -r frontend/dist ../live/frontend/
+          fi
+          echo "$GITHUB_SHA" | tee ../live/source.txt > ../live/frontend/dist/version.txt
+          cd ../live
+          git add -Af
+          git commit -qm "Live version of ${GITHUB_SHA::7}"
+          git push -q origin HEAD:refs/heads/live
+
+      - name: Wait until the website shows it
+        run: |
+          for try in $(seq 40); do
+            now=$(curl -sf -m 10 "$SITE/static/version.txt" || true)
+            [ "$now" = "$GITHUB_SHA" ] && echo "Live: $SITE" && exit 0
+            sleep 15
+          done
+          echo "::error::The server did not install this version within 10 minutes. It still shows: ${now:-nothing}"
+          exit 1

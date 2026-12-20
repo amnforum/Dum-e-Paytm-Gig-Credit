@@ -25,6 +25,7 @@ export const api = {
   session: () => call('session'),
   login: (mobile, password) => call('session/login', 'POST', { mobile, password }),
   signUp: (details) => call('session/signup', 'POST', details),
+  openDemo: (role) => call('session/demo', 'POST', { role }),
   logout: () => call('session/logout', 'POST'),
 
   myCredit: () => call('worker'),

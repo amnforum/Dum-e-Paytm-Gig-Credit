@@ -3,6 +3,7 @@ import {
   Smartphone, CalendarClock, Umbrella, Wrench,
 } from 'lucide-react'
 import { Link, useOutletContext } from 'react-router-dom'
+import { DemoChoices } from '../demo'
 import { Card, Row } from '../shared'
 
 const BILLS = [
@@ -19,7 +20,7 @@ const BENEFITS = [
   [Umbrella, 'Flexible by design', 'When you earn less, the amount is lower. In a week without earnings, it is ₹0.'],
 ]
 
-export default function HomePage({ user }) {
+export default function HomePage({ user, demo }) {
   const showNotInPrototype = useOutletContext()
   return (
     <>
@@ -38,6 +39,12 @@ export default function HomePage({ user }) {
           <Row label="Week off, earned ₹0" value="₹0 to loan" />
         </Card>
       </section>
+
+      {!user && (
+        <Card title="Try the demo" action={<span className="hint">No sign-up, no password</span>}>
+          <DemoChoices demo={demo} />
+        </Card>
+      )}
 
       <Card title="Who it is for">
         <div className="shortcuts work-types">

@@ -3,6 +3,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
+from credit import demo
 from credit.models import Debit, LoanApplication, PartnerSettings, Worker
 from credit.services import fresh_profile, monthly_guide
 from engine.assistant import explain
@@ -21,6 +22,10 @@ LENDER_SEES = ("work_type", "paid_by", "days_of_history", "average_month", "care
 class LoginSerializer(serializers.Serializer):
     mobile = serializers.CharField()
     password = serializers.CharField(trim_whitespace=False)
+
+
+class DemoSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(demo.ROLES)
 
 
 class NewWorkerSerializer(serializers.Serializer):
@@ -108,7 +113,8 @@ class EngineDebitSerializer(DebitSerializer):
 def describe_user(user) -> dict | None:
     if not user.is_authenticated:
         return None
-    return {"name": user.get_full_name() or user.username, "is_admin": user.is_staff}
+    return {"name": user.get_full_name() or user.username, "is_admin": user.is_staff,
+            "demo_role": demo.role_of(user)}
 
 
 def describe_worker(worker: Worker) -> dict:
@@ -139,7 +145,7 @@ def summarise_worker(worker: Worker) -> dict:
     loan = worker.current_loan
     profile = getattr(worker, "income_profile", None)
     return {
-        "id": worker.id, "name": worker.user.get_full_name(), "mobile": worker.user.username, "city": worker.city,
+        "id": worker.id, "name": worker.user.get_full_name(), "mobile": demo.shown_mobile(worker.user), "city": worker.city,
         "work_type": profile and profile.work_type,
         "sources": list(profile.details["by_source"]) if profile else [],
         "monthly_income": profile and profile.monthly_income,

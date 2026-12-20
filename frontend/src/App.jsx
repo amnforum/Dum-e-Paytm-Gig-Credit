@@ -7,6 +7,7 @@ import ProofPage from './admin/ProofPage'
 import WorkerPage from './admin/WorkerPage'
 import WorkersPage from './admin/WorkersPage'
 import { api } from './api'
+import { useAction } from './hooks'
 import DatasetsPage from './studio/DatasetsPage'
 import EvaluationPage from './studio/EvaluationPage'
 import PipelinePage from './studio/PipelinePage'
@@ -21,6 +22,7 @@ import WorkerLayout from './worker/WorkerLayout'
 export default function App() {
   const [session, setSession] = useState(null)
   const navigate = useNavigate()
+  const { run, busy, error } = useAction()
 
   useEffect(() => {
     api.session().then(setSession, () => setSession({ user: null }))
@@ -34,19 +36,29 @@ export default function App() {
     navigate('/')
   }
 
+  const demo = {
+    busy,
+    error,
+    open: (role) => run(async () => {
+      const opened = await api.openDemo(role)
+      setSession(opened)
+      navigate(opened.user.is_admin ? '/admin' : '/credit')
+    }),
+  }
+
   // Send everyone to the part of the portal that belongs to them.
   const ownPage = !user ? '/login' : user.is_admin ? '/admin' : '/credit'
   const only = (allowed, page) => (allowed ? page : <Navigate to={ownPage} replace />)
 
   return (
     <Routes>
-      <Route element={<WorkerLayout user={user} onLogout={logout} />}>
-        <Route index element={<HomePage user={user} />} />
-        <Route path="login" element={only(!user, <LoginPage key="login" onLogin={setSession} />)} />
-        <Route path="signup" element={only(!user, <LoginPage key="signup" isNew onLogin={setSession} />)} />
-        <Route path="credit" element={only(user && !user.is_admin, <CreditPage />)} />
+      <Route element={<WorkerLayout user={user} onLogout={logout} demo={demo} />}>
+        <Route index element={<HomePage user={user} demo={demo} />} />
+        <Route path="login" element={only(!user, <LoginPage key="login" onLogin={setSession} demo={demo} />)} />
+        <Route path="signup" element={only(!user, <LoginPage key="signup" isNew onLogin={setSession} demo={demo} />)} />
+        <Route path="credit" element={only(user && !user.is_admin, <CreditPage key={user?.name} />)} />
       </Route>
-      <Route path="admin" element={only(user?.is_admin, <AdminLayout user={user} onLogout={logout} />)}>
+      <Route path="admin" element={only(user?.is_admin, <AdminLayout user={user} onLogout={logout} demo={demo} />)}>
         <Route index element={<OverviewPage />} />
         <Route path="workers" element={<WorkersPage />} />
         <Route path="workers/:workerId" element={<WorkerPage />} />

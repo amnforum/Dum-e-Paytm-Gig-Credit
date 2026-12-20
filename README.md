@@ -8,6 +8,12 @@ Riders, home-service workers, freelancers and creators earn every week but have 
 
 > Built for the Paytm Build for India AI Hackathon, Theme 7. An independent prototype, not a Paytm product. The people, bank and lender are simulated, and the AI is trained on generated histories matched to published Indian figures.
 
+## Live demo
+
+**[Open the live demo](https://144-24-143-147.sslip.io)**. Press **Rahul**, **Sahana** or **Admin** on the first page. No sign-up and no password. Every visitor gets their own copies, so try anything.
+
+Every push to `main` that changes the app is tested and goes live by itself: [deploy.yml](.github/workflows/deploy.yml).
+
 ## Results
 
 Same 1,000 generated workers, same loans. The AI never saw these people in training.

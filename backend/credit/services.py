@@ -212,7 +212,7 @@ def apply_for_loan(worker: Worker, amount: int) -> LoanApplication:
     reading = _read(worker)
     designer = _loan_designer(worker, reading)
     design = designer.design(amount)
-    decision = SimulatedLender(PartnerSettings.current().lender_mode).review(amount, portfolio)
+    decision = SimulatedLender(PartnerSettings.current(worker.user).lender_mode).review(amount, portfolio)
     application = LoanApplication.objects.create(
         worker=worker, amount=amount, decision=decision, shared_facts=portfolio, repay_chance=design.repay_chance,
         counter_offer=profile.safe_limit if decision == "too_large" and profile.safe_limit else None,
@@ -337,7 +337,7 @@ def _run_debit(worker, loan):
     if not debit:
         return
     debit.amount = min(debit.amount, loan.remaining)
-    if not PartnerSettings.current().bank_works:
+    if not PartnerSettings.current(worker.user).bank_works:
         debit.status, debit.reason = Status.FAILED, "bank_failed"
         debit.save()
     elif worker.balance < debit.amount:
@@ -386,18 +386,19 @@ def _reason(loan, amount, income, held_back) -> str:
 
 # Feedback for the next training run
 
-def feedback() -> dict:
+def feedback(workers) -> dict:
     """How the live model does with the accounts in the portal, the decisions to review, and what the reviews would change."""
     version = live_version()
     run, test = read_version(version), read_version(version, "test")
     since = datetime.fromisoformat(run.get("approval", {}).get("at") or run["started"])
-    decided = Debit.objects.filter(monthly_low__gt=0).exclude(status__in=(Status.ANNOUNCED, Status.WAITING)).exclude(
+    decided = Debit.objects.filter(loan__worker__in=workers, monthly_low__gt=0).exclude(status__in=(Status.ANNOUNCED, Status.WAITING)).exclude(
         income=0, amount=0).select_related("loan__worker__user", "review")
     reviewed = [debit for debit in decided if hasattr(debit, "review") and debit.review.reviewed_at >= since]
     verdicts = [debit.review.verdict for debit in reviewed]
     asked = [debit for debit in decided if debit.status in (Status.PAID, Status.PAID_BY_WORKER, Status.FAILED, Status.MISSED)
              and debit.reason != "bank_failed"]
-    forecasts = [item for loan in Loan.objects.select_related("worker__user") for item in _past_forecasts(loan)]
+    forecasts = [item for loan in Loan.objects.filter(worker__in=workers).select_related("worker__user")
+                 for item in _past_forecasts(loan)]
     return {
         "version": version, "since": since,
         "tested": {"low_held": test["forecast"]["low_estimate_held"], "forecast_error": test["forecast"]["error_rupees"],
