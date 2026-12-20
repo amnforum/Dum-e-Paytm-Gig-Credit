@@ -84,6 +84,8 @@ class EngineRules(SimpleTestCase):
         debit = {"income": 900, "amount": 90, "remaining": 5000, "reason": "steady"}
         with mock.patch.object(assistant, "_ask_openai", return_value={"en": "We took 450.", "hi": "हमने 450 लिए।"}):
             self.assertNotIn("450", assistant.answer("why?", debit)["en"])
+        with mock.patch.object(assistant, "_ask_openai", return_value={"en": "A normal week.", "hi": "yeh normal hafta tha"}):
+            self.assertNotIn("hafta", assistant.answer("why?", debit)["hi"], "Hindi must be in Hindi letters")
 
 
 class ModelStudio(SimpleTestCase):

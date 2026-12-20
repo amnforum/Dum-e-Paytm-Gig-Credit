@@ -57,11 +57,13 @@ class Assistant:
         facts = {"earned_since_last_debit": debit["income"], "to_loan": debit["amount"], "left_to_repay": debit["remaining"],
                  "why": explain(debit["reason"])["en"]}
         reply = self._ask_openai(
-            "You help an Indian gig worker understand a loan repayment. Use only these facts and copy numbers "
-            f"exactly: {json.dumps(facts)}. Two short, simple sentences. Never promise anything. "
-            "You are a woman, so in Hindi speak about yourself with feminine verbs. "
-            'Reply in JSON: {"en": "...", "hi": "Hindi in Devanagari"}.', question)
-        if reply and all(isinstance(reply.get(key), str) for key in ("en", "hi")) and _numbers_match(reply, facts):
+            "You are a polite bank assistant. Explain a loan repayment to an Indian gig worker. Use only these facts and "
+            f"copy numbers exactly: {json.dumps(facts)}. Two short, simple sentences about the worker's loan. Call the "
+            "worker 'you', in Hindi 'आप'. Never promise anything. Always reply in both languages, whatever the question is "
+            'written in. Reply in JSON: {"en": "simple English", "hi": "simple everyday Hindi, only in Devanagari script"}.',
+            question)
+        if (reply and all(isinstance(reply.get(key), str) for key in ("en", "hi"))
+                and _numbers_match(reply, facts) and _is_hindi(reply["hi"])):
             return {"en": reply["en"], "hi": reply["hi"]}
         return explain(debit["reason"])
 
@@ -85,6 +87,11 @@ def _numbers_match(reply: dict, facts: dict) -> bool:
     """Reject any reply that contains a number we did not supply."""
     allowed = set(re.findall(r"\d+", json.dumps(facts)))
     return set(re.findall(r"\d+", _plain_digits(f"{reply['en']} {reply['hi']}"))) <= allowed
+
+
+def _is_hindi(text: str) -> bool:
+    """Hindi in English letters is hard to read, and the Hindi voice cannot say it. Words like EMI are fine."""
+    return len(re.findall(r"[\u0900-\u097F]", text)) > len(re.findall(r"[A-Za-z]", text))
 
 
 def _plain_digits(text: str) -> str:
