@@ -11,3 +11,9 @@ PyJWT==2.15.1
 python-dotenv==1.2.4
 scikit-learn==1.9.1
 scipy==1.17.1
+
+# For small training runs in the Model Studio
+fastapi==0.168.3
+jax==0.10.2
+jaxlib==0.10.2
+uvicorn==0.58.0

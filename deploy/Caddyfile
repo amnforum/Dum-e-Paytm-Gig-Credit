@@ -19,6 +19,9 @@
 		root * /opt/gig-credit/frontend/dist
 		file_server
 	}
+	handle_path /studio-api/* {
+		reverse_proxy 127.0.0.1:8001
+	}
 	handle {
 		reverse_proxy 127.0.0.1:8000
 	}

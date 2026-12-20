@@ -1,0 +1,24 @@
+[Unit]
+Description=Paytm Gig Credit Model Studio
+After=gig-credit.service
+PartOf=gig-credit.service
+
+# A training run gets only the memory and time that the portal does not need. If it needs more, only the run ends.
+[Service]
+User=gigcredit
+WorkingDirectory=/opt/gig-credit/backend
+EnvironmentFile=/etc/gig-credit.env
+Environment=OMP_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=+/bin/chown gigcredit /opt/gig-credit/backend/engine/data/versions
+ExecStart=/opt/gig-credit/.venv/bin/python studio
+Restart=always
+RestartSec=5
+Nice=15
+CPUWeight=20
+MemoryMax=550M
+MemorySwapMax=1500M
+OOMPolicy=continue
+OOMScoreAdjust=800
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true

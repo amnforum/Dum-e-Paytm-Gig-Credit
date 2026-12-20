@@ -27,7 +27,8 @@ from engine.portfolio import PortfolioError, PortfolioSigner, verify_portfolio
 from engine.registry import live_models
 from engine.statement import Transaction, merge, read_file, read_history
 from engine.workers import Budget
-from studio.app import app, only_admin
+from engine.settings import FULL, QUICK
+from studio.app import PUBLIC_MINUTES, PUBLIC_NOTE, app, only_admin
 
 TODAY = date(2026, 12, 20)
 RIDER = 1  # A dummy rider who can get a loan
@@ -113,6 +114,21 @@ class ModelStudio(SimpleTestCase):
         self.assertEqual(registry.read(version)["approval"]["by"], "Test Admin")
         self.assertEqual(self.studio.post(f"/versions/{version}/live", json={}).status_code, 422, "a person must say why")
         self.assertEqual(self.studio.delete(f"/versions/{version}").status_code, 400)
+
+    def test_the_website_allows_only_small_runs(self):
+        app.dependency_overrides[only_admin] = lambda: "Demo Admin"
+        version = registry.new_version()
+        registry.write(version, {"status": "done", "can_go_live": True, "note": ""})
+        start = lambda settings: self.studio.post("/versions", json={"settings": settings.model_dump(), "note": "anything"})
+        with mock.patch("studio.app.PUBLIC_HOST", "localhost"), \
+                mock.patch("studio.app.runner.start", return_value=version) as started:
+            self.assertEqual(start(FULL).status_code, 400)
+            self.assertEqual(start(QUICK).status_code, 201)
+            started.assert_called_once_with(QUICK, PUBLIC_NOTE, PUBLIC_MINUTES)
+            registry.write(version, {"status": "done", "can_go_live": True, "note": PUBLIC_NOTE})
+            self.assertEqual(start(QUICK).status_code, 429, "the next run must wait")
+            self.assertEqual(self.studio.post(f"/versions/{version}/live", json={"reason": "Good results"}).status_code, 403)
+            self.assertEqual(self.studio.delete(f"/versions/{version}").status_code, 403)
 
 
 class ReadingStatements(SimpleTestCase):
