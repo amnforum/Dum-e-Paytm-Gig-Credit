@@ -11,7 +11,9 @@
 
 	# The raw database page stays closed on the internet.
 	@database path /database /database/*
-	respond @database 404
+	handle @database {
+		respond 404
+	}
 
 	handle_path /static/* {
 		root * /opt/gig-credit/frontend/dist
