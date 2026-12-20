@@ -1,0 +1,39 @@
+Make the datasets: 29,200 people in 6 datasets (12 s)
+Check the data: All checks passed (3 s)
+Train the income model: Income stays above the low estimate in 90% of months (goal: 90%) (7 s)
+Train the loan model: Training cost went from 6.63 to 6.44 (301 s)
+Set the pass mark: A loan must be repaid in 96.5% of the possible futures (121 s)
+Final test: 95.6% of safe loans repaid, 92.9% collected on time (300 s)
+Compare and decide: Ready to go live (1 s)
+[
+  {
+    "name": "Safe loans are repaid",
+    "note": "95.6%, needs 95%",
+    "passed": true
+  },
+  {
+    "name": "Collects more than a fixed EMI",
+    "note": "92.9% against 86.2%",
+    "passed": true
+  },
+  {
+    "name": "The low income estimate can be trusted",
+    "note": "Held 90.0%, needs 88%",
+    "passed": true
+  },
+  {
+    "name": "The data matches published figures",
+    "note": "Within 25% of each one",
+    "passed": true
+  },
+  {
+    "name": "Tested on enough people",
+    "note": "1,000, needs 1,000",
+    "passed": true
+  },
+  {
+    "name": "Not worse than v1, now live",
+    "note": "92.9% against 93.0% on the same people",
+    "passed": true
+  }
+]
