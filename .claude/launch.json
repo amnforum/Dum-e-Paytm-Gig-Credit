@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "portal",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["backend/manage.py", "runserver", "8000", "--noreload"],
+      "port": 8000
+    },
+    {
+      "name": "studio",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["backend/studio"],
+      "port": 8001
+    }
+  ]
+}

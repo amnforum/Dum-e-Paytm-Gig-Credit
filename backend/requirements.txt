@@ -1,0 +1,14 @@
+django>=5.2,<5.3
+djangorestframework
+numpy
+scikit-learn
+joblib
+pydantic
+PyJWT[crypto]
+python-dotenv
+openai
+
+# Only for the Model Studio and training, not for the portal
+fastapi
+uvicorn
+jax
