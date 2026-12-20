@@ -23,6 +23,8 @@ export default function BankerFace({ mood, mouth }) {
       <circle cx="100" cy="100" r="100" className="backdrop" />
       <clipPath id="banker-frame"><circle cx="100" cy="100" r="100" /></clipPath>
       <g clipPath="url(#banker-frame)">
+        {/* Long hair falls behind the shoulders */}
+        <path d="M100 30q-54 0-54 58 0 34-12 62 4 22 30 24h72q26-2 30-24-12-28-12-62 0-58-54-58z" className="hair" />
         {/* Suit, shirt and tie */}
         <path d="M22 206q2-44 46-52l32-8 32 8q44 8 46 52z" className="suit" />
         <path d="M76 150l24 56 24-56-24-8z" className="shirt" />
@@ -32,13 +34,15 @@ export default function BankerFace({ mood, mouth }) {
 
         <g className="head">
           <path d="M86 126h28v22l-14 12-14-12z" className="neck" />
-          <circle cx="59" cy="94" r="8" className="skin" />
-          <circle cx="141" cy="94" r="8" className="skin" />
-          <path d="M60 74q0-32 40-32t40 32v24q0 40-40 40T60 98z" className="skin" />
-          {/* Short beard and a modern side-swept cut */}
-          <path d="M60 96q4 12 14 14 12-7 26-7t26 7q10-2 14-14v4q0 40-40 40t-40-40z" className="beard" />
-          <path d="M82 119q0-9 18-9t18 9-18 12-18-12z" className="skin" />
-          <path d="M58 86q-6-30 8-42 10-18 42-16 34 0 36 30 1 16-2 28-4-20-12-26-28 6-52-4-16 8-20 30z" className="hair" />
+          <circle cx="60" cy="95" r="7" className="skin" />
+          <circle cx="140" cy="95" r="7" className="skin" />
+          <circle cx="59" cy="105" r="3" className="earring" />
+          <circle cx="141" cy="105" r="3" className="earring" />
+          <path d="M61 74q0-32 39-32t39 32v18q0 22-17 36-12 10-22 10t-22-10Q61 114 61 92z" className="skin" />
+          <ellipse cx="74" cy="108" rx="8" ry="5" className="blush" />
+          <ellipse cx="126" cy="108" rx="8" ry="5" className="blush" />
+          {/* Hair swept to the side */}
+          <path d="M56 88q-8-36 16-50 12-10 30-10 30 0 40 24 6 16 2 36-4-14-14-24-22-4-38-18-8 16-24 24-9 8-12 18z" className="hair" />
 
           <path d={brows[0]} className="brow" />
           <path d={brows[1]} className="brow" />
@@ -46,6 +50,7 @@ export default function BankerFace({ mood, mouth }) {
             <ellipse cx="81" cy="91" rx="6" ry="5" className="eye" /><ellipse cx="119" cy="91" rx="6" ry="5" className="eye" />
             <g className="pupils"><circle cx="81" cy="91" r="3.4" /><circle cx="119" cy="91" r="3.4" /></g>
           </g>
+          <path d="M73 88q8-6 15 0M127 88q-8-6-15 0" className="lash" />
           <path d="M67 82h27v13q0 7-7 7H74q-7 0-7-7zM106 82h27v13q0 7-7 7h-13q-7 0-7-7zM94 88q6-3 12 0" className="glasses" />
           <path d="M100 93q-5 10 1 11" className="nose" />
           {mouth === 'rest' ? restingMouth : SPOKEN[mouth]}

@@ -18,6 +18,10 @@ export const canSpeak = 'speechSynthesis' in window
 // Browsers load their voices late, so ask for them now to have the list ready for the first click.
 if (canSpeak) window.speechSynthesis.getVoices()
 
+// The banker is a woman. Browsers do not say which voices are, so skip the Indian male voices by name.
+const MALE = /male|hemant|madhur|ravi|prabhat|rishi|aarav|arjun|kunal|rehaan/i
+const isFemale = ({ name }) => /female/i.test(name) || !MALE.test(name)
+
 const SHORTEST_SPEECH = 300 // Milliseconds
 let current = null // Also keeps the browser from dropping the speech before it ends.
 
@@ -30,8 +34,9 @@ export function stopSpeaking() {
 export function speak(text, language, { onStart, onWord, onEnd }) {
   stopSpeaking()
   const voices = window.speechSynthesis.getVoices()
-  const voice = voices.find(({ lang }) => lang.replace('_', '-') === `${language}-IN`)
-    ?? voices.find(({ lang }) => lang.startsWith(language))
+  const indian = voices.filter(({ lang }) => lang.replace('_', '-') === `${language}-IN`)
+  const others = voices.filter(({ lang }) => lang.startsWith(language))
+  const voice = indian.find(isFemale) ?? indian[0] ?? others.find(isFemale) ?? others[0]
   const noVoice = `This browser has no ${language === 'hi' ? 'Hindi' : 'English'} voice. Please try Chrome or Edge.`
   if (voices.length && !voice) {
     onEnd(noVoice)

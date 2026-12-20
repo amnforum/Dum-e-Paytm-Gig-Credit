@@ -59,6 +59,7 @@ class Assistant:
         reply = self._ask_openai(
             "You help an Indian gig worker understand a loan repayment. Use only these facts and copy numbers "
             f"exactly: {json.dumps(facts)}. Two short, simple sentences. Never promise anything. "
+            "You are a woman, so in Hindi speak about yourself with feminine verbs. "
             'Reply in JSON: {"en": "...", "hi": "Hindi in Devanagari"}.', question)
         if reply and all(isinstance(reply.get(key), str) for key in ("en", "hi")) and _numbers_match(reply, facts):
             return {"en": reply["en"], "hi": reply["hi"]}

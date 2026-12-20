@@ -167,13 +167,16 @@ summary { color: var(--blue); font-weight: 600; cursor: pointer; }
 .banker-face .tie { fill: var(--cyan); }
 .banker-face .skin { fill: #c98e62; }
 .banker-face .neck { fill: #b0774d; }
-.banker-face .hair, .banker-face .beard, .banker-face .pupils { fill: #221a17; }
-.banker-face .mouth { fill: #5c1f1f; }
+.banker-face .hair, .banker-face .pupils { fill: #221a17; }
+.banker-face .earring { fill: #e8b84a; }
+.banker-face .blush { fill: #d9705f; opacity: 0.28; }
+.banker-face .mouth { fill: #5c1f1f; stroke: #b8403f; stroke-width: 2.5; stroke-linejoin: round; }
 .banker-face .tongue { fill: #d3706b; }
-.banker-face .brow, .banker-face .glasses, .banker-face .nose, .banker-face .lip { fill: none; stroke: #221a17; stroke-width: 3; stroke-linecap: round; }
-.banker-face .glasses { stroke-width: 2.4; }
+.banker-face .brow, .banker-face .lash, .banker-face .glasses, .banker-face .nose, .banker-face .lip { fill: none; stroke: #221a17; stroke-width: 3; stroke-linecap: round; }
+.banker-face .brow, .banker-face .lash { stroke-width: 2.4; }
+.banker-face .glasses { stroke-width: 2; }
 .banker-face .nose { stroke: #a0683f; }
-.banker-face .lip { stroke: #7a2f2b; }
+.banker-face .lip { stroke: #b8403f; stroke-width: 3.6; }
 .banker-face .head { animation: banker-nod 5s ease-in-out infinite; }
 .banker-face .eyes { transform-origin: 100px 91px; animation: banker-blink 4.5s infinite; }
 .banker-face .pupils { transition: transform 0.3s; }

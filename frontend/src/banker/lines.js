@@ -5,7 +5,7 @@ export const WELCOME = {
   mood: 'happy',
   message: {
     en: 'Hello! Your work is your proof. With your permission I will read who paid you, and find a loan that fits you.',
-    hi: 'नमस्ते! आपका काम ही आपका सबूत है। आपकी अनुमति से मैं देखूँगा कि आपको किसने पैसे दिए, और आपके लिए सही लोन ढूँढूँगा।',
+    hi: 'नमस्ते! आपका काम ही आपका सबूत है। आपकी अनुमति से मैं देखूँगी कि आपको किसने पैसे दिए, और आपके लिए सही लोन ढूँढूँगी।',
   },
 }
 export const NEW_HERE = {
@@ -24,7 +24,7 @@ export const KEEP_BUILDING = {
 }
 export const THINKING = {
   mood: 'thinking',
-  message: { en: 'One moment, I am checking.', hi: 'एक मिनट, मैं देख रहा हूँ।' },
+  message: { en: 'One moment, I am checking.', hi: 'एक मिनट, मैं देख रही हूँ।' },
 }
 export const NO_SAFE_LOAN = {
   mood: 'caring',
@@ -61,7 +61,7 @@ export const CONNECT_TOUR = [
     target: 'what-we-read',
     message: {
       en: 'I look at who paid you in the last 6 months. Money from friends, refunds and loans are not counted as income.',
-      hi: 'मैं देखता हूँ कि पिछले 6 महीने में आपको किसने पैसे दिए। दोस्तों के पैसे, रिफ़ंड और लोन कमाई में नहीं गिने जाते।',
+      hi: 'मैं देखती हूँ कि पिछले 6 महीने में आपको किसने पैसे दिए। दोस्तों के पैसे, रिफ़ंड और लोन कमाई में नहीं गिने जाते।',
     },
   },
   {
@@ -107,7 +107,7 @@ export const LOAN_TOUR = [
     target: 'this-week',
     message: {
       en: 'This is the weekly payment. I tell you the amount a day before. It is never more than 30 percent of what you earned.',
-      hi: 'यह हफ़्ते का पेमेंट है। रकम मैं एक दिन पहले बता देता हूँ। यह आपकी कमाई के 30 प्रतिशत से ज़्यादा कभी नहीं होती।',
+      hi: 'यह हफ़्ते का पेमेंट है। रकम मैं एक दिन पहले बता देती हूँ। यह आपकी कमाई के 30 प्रतिशत से ज़्यादा कभी नहीं होती।',
     },
   },
   {
