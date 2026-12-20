@@ -16,6 +16,7 @@ from rest_framework.views import APIView, exception_handler
 from credit import demo, serializers, services
 from credit.models import Debit, Loan, LoanApplication, PartnerSettings, Worker
 from engine import registry
+from engine.forecast import WEEK
 
 RECENT_APPLICATIONS = 8
 
@@ -111,7 +112,7 @@ class WorkerView(APIView):
         return self.show(request)
 
     def show(self, request):
-        worker = Worker.objects.select_related("user").get(pk=request.user.worker.pk)
+        worker = Worker.objects.select_related("user").get(user=request.user)
         return Response(serializers.describe_worker(worker))
 
 
@@ -171,6 +172,32 @@ class WorkerSkipView(WorkerAction):
 class WorkerPaymentView(WorkerAction):
     def post(self, request):
         services.pay_now(request.user.worker, _read(serializers.AmountSerializer, request)["amount"])
+        return self.show(request)
+
+
+class IsDemoWorker(IsWorker):
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) and demo.role_of(request.user) is not None
+
+
+class WorkerDemoWeekView(WorkerAction):
+    """Let a visitor see the next week of their own copy, without going to the admin portal."""
+
+    permission_classes = [IsDemoWorker]
+    http_method_names = ["post"]
+
+    def post(self, request):
+        services.pass_days(request.user.worker, _read(serializers.DemoWeekSerializer, request)["scenario"], WEEK)
+        return self.show(request)
+
+
+class WorkerDemoStageView(WorkerDemoWeekView):
+    """Jump to one part of Rahul's story."""
+
+    def post(self, request):
+        if demo.role_of(request.user) != "rahul":
+            raise ValidationError("Only Rahul's story has steps")
+        demo.show_stage(request.user, _read(serializers.DemoStageSerializer, request)["stage"])
         return self.show(request)
 
 

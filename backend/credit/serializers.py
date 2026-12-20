@@ -15,6 +15,7 @@ from engine.partners import Scenario
 from engine.risk import account_status
 
 LARGEST_FILE = 5_000_000  # Bytes
+LATEST_PAYMENTS = 5
 LENDER_SEES = ("work_type", "paid_by", "days_of_history", "average_month", "careful_month", "work_score",
                "other_loans_a_month", "weeks_paid_on_time", "bank_confirmed", "safe_limit")
 
@@ -71,8 +72,15 @@ class TextSerializer(serializers.Serializer):
     text = serializers.CharField(max_length=500)
 
 
-class PassDaysSerializer(serializers.Serializer):
+class DemoStageSerializer(serializers.Serializer):
+    stage = serializers.ChoiceField(demo.STAGES)
+
+
+class DemoWeekSerializer(serializers.Serializer):
     scenario = serializers.ChoiceField([item.value for item in Scenario])
+
+
+class PassDaysSerializer(DemoWeekSerializer):
     days = serializers.IntegerField(min_value=1, max_value=35)
 
 
@@ -129,8 +137,10 @@ def describe_worker(worker: Worker) -> dict:
     return {
         "stage": stage,
         "name": worker.user.get_full_name(),
+        "city": worker.city,
         "balance": round(worker.balance),
         "history": _describe_history(worker),
+        "received": _describe_received(worker),
         "profile": profile and _describe_profile(profile),
         "guide": monthly_guide(getattr(worker, "income_profile", None), loan),
         "loan": loan and _describe_loan(loan),
@@ -176,6 +186,14 @@ def _describe_history(worker):
         return None
     return {"payments": len(payments), "from": payments[0].date, "to": worker.today,
             "origins": sorted({item.origin for item in payments}), "bank_confirmed": worker.is_bank_confirmed}
+
+
+def _describe_received(worker):
+    """The money that came in, for the worker's own eyes only."""
+    money_in = [item for item in worker.payments.all() if item.amount > 0]
+    return {"total": sum(item.amount for item in money_in), "count": len(money_in),
+            "latest": [{"id": item.id, "date": item.date, "from": item.party, "amount": item.amount}
+                       for item in money_in[:-LATEST_PAYMENTS - 1:-1]]}
 
 
 def _describe_profile(profile):

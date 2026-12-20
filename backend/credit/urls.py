@@ -17,6 +17,8 @@ urlpatterns = [
     path("worker/autopay", views.WorkerAutoPayView.as_view()),
     path("worker/skip", views.WorkerSkipView.as_view()),
     path("worker/payments", views.WorkerPaymentView.as_view()),
+    path("worker/demo-stage", views.WorkerDemoStageView.as_view()),
+    path("worker/demo-week", views.WorkerDemoWeekView.as_view()),
     path("worker/questions", views.WorkerQuestionView.as_view()),
 
     path("admin/overview", views.OverviewView.as_view()),
